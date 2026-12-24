@@ -2,7 +2,10 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
+import { Barre } from '@/composants/barre';
+import { Icone } from '@/composants/base';
 import { FournisseurOutil, texteErreur, useOutil } from '@/composants/outil';
+import { FournisseurSuivi } from '@/composants/suivi/etat';
 import { jourParis, plusJours, dateLongue } from '@/lib/dates';
 import { sb } from '@/lib/supabase';
 import type { Profil } from '@/lib/types';
@@ -36,33 +39,43 @@ export default function Cadre({ children }: { children: ReactNode }) {
     if (p) setMoi(p as Profil); else void deconnecter();
   })(); }, [route]);
   if (!moi) return <main className="centre"><p role="status">Chargement…</p></main>;
-  return <FournisseurOutil moi={moi}>{bientot && <div className="bandeau orange" role="alert">Sans activité, vous serez déconnecté(e) dans moins de 2 minutes. Cliquez n&apos;importe où pour rester.</div>}<Entete />{children}</FournisseurOutil>;
+  const alerte = bientot && <div className="bandeau orange" role="alert">Sans activité, vous serez déconnecté(e) dans moins de 2 minutes. Cliquez n&apos;importe où pour rester.</div>;
+  return <FournisseurOutil moi={moi}>{moi.role === 'accompagnement' ? <FournisseurSuivi><Coque alerte={alerte}>{children}</Coque></FournisseurSuivi> : <Coque alerte={alerte}>{children}</Coque>}</FournisseurOutil>;
 }
 
-function Entete() {
-  const o = useOutil(), ici = usePathname(), route = useRouter();
+/** Adresse, nom, nom court pour le téléphone, icône, nombre à faire. */
+type Lien = [string, string, string, string, number?];
+const SUIVI: Lien[] = [['/suivi', 'Ma journée', 'Journée', 'journee'], ['/suivi/semaine', 'Ma semaine', 'Semaine', 'calendrier'], ['/suivi/personnes', 'Personnes', 'Personnes', 'groupe'], ['/suivi/demarches', 'Démarches', 'Démarches', 'dossiers'], ['/suivi/documents', 'Documents', 'Documents', 'document'], ['/suivi/annuaire', 'Portails et contacts', 'Contacts', 'annuaire']];
+function Coque({ alerte, children }: { alerte: ReactNode; children: ReactNode }) {
+  const o = useOutil(), ici = usePathname(), route = useRouter(), [plus, setPlus] = useState(false);
   const sf = [...o.salesforce.values()].filter((l) => !l.fait_le).length;
   const an = [...o.annonces.values()].filter((a) => a.candidat === 'a_envoyer' || a.candidat === 'a_relancer' || a.prescripteur === 'a_envoyer').length;
   const suivi = ici.startsWith('/suivi'), justine = o.moi.role === 'accompagnement';
-  const liens: [string, string, number?][] = suivi && justine
-    ? [['/suivi', 'Ma journée'], ['/suivi/personnes', 'Personnes'], ['/suivi/demarches', 'Démarches'], ['/suivi/documents', 'Documents'], ['/suivi/annuaire', 'Portails et contacts']]
-    : o.gere
-    ? [['/', 'Tableau de bord'], ['/appel', 'Appels'], ['/prescripteurs', 'Prescripteurs'], ['/evaluations', 'Évaluations'], ['/comite', 'Comité'], ['/resultats', 'Résultats', an], ['/salesforce', 'Salesforce', sf], ['/bilan', 'Bilan'], ...(o.admin ? [['/suivi', 'Suivi'], ['/reglages', 'Réglages']] as [string, string][] : [])]
-    : [['/evaluations', 'Évaluations'], ['/comite', 'Comité']];
+  const recrutement: Lien[] = o.gere
+    ? [['/', 'Tableau de bord', 'Tableau', 'tableau'], ['/appel', 'Appels', 'Appels', 'appel'], ['/evaluations', 'Évaluations', 'Évaluations', 'evaluation'], ['/comite', 'Comité', 'Comité', 'cible'], ['/prescripteurs', 'Prescripteurs', 'Prescripteurs', 'groupe'], ['/resultats', 'Résultats', 'Résultats', 'envoi', an], ['/salesforce', 'Salesforce', 'Salesforce', 'nuage', sf], ['/bilan', 'Bilan', 'Bilan', 'barres'], ...(o.admin ? [['/suivi', 'Suivi', 'Suivi', 'dossiers'], ['/reglages', 'Réglages', 'Réglages', 'reglages']] as Lien[] : [])]
+    : [['/evaluations', 'Évaluations', 'Évaluations', 'evaluation'], ['/comite', 'Comité', 'Comité', 'cible']];
+  const liens = suivi && justine ? SUIVI : recrutement, pages = [...liens, ...(justine ? (suivi ? recrutement : SUIVI) : [])].map(([url, nom, , icone]) => ({ url, nom, icone }));
   const permis = liens.some(([h]) => h === ici) || (o.gere && ici === '/import') || (justine && suivi);
+  useEffect(() => { setPlus(false); }, [ici]);
   useEffect(() => { if (!permis) route.replace(o.gere ? '/' : '/evaluations'); }, [permis, o.gere, route]);
   const auj = jourParis(o.maintenant), aPurger = o.sessions.find((s) => !s.purgee_le && plusJours(s.date_fin, s.delais.purge_apres) <= auj);
   const avancer = async (n: number) => { const { error } = await sb.rpc('regler_horloge', { p_jours: n }); if (error) o.dire(texteErreur(error.message), { erreur: true }); else await o.recharger(); };
   return (
-    <>
+    <div className="outil">
       <a className="evitement" href="#contenu">Aller au contenu</a>
-      {o.test && <div className="bandeau test"><strong>Version de test, données fictives.</strong> <span>Nous sommes le {dateLongue(auj)}.</span>
-        <button onClick={() => avancer(o.decalage + 1)}>Avancer d&apos;un jour</button><label>Aller au <input type="date" value={auj} onChange={(e) => { if (e.target.value > '2026') void avancer(Math.round((Date.parse(e.target.value) - Date.parse(jourParis(new Date()))) / 864e5)); }} /></label>{o.decalage !== 0 && <button onClick={() => avancer(0)}>Revenir à aujourd&apos;hui</button>}</div>}
-      {aPurger && o.gere && <div className="bandeau orange" role="alert">La {aPurger.nom.toLowerCase()} est terminée : ses données personnelles sont à supprimer.{o.admin ? <Link href="/reglages#donnees">Ouvrir</Link> : ' Prévenez Tarik.'}</div>}
-      <header className="entete"><span className="marque">Triptik<i aria-hidden="true" /></span>
+      <header className={plus ? 'entete deplie' : 'entete'} onKeyDown={(e) => { if (e.key === 'Escape') setPlus(false); }}><span className="marque">Triptik<i aria-hidden="true" /></span>
         {justine && <nav className="espaces" aria-label="Espaces"><Link href="/" aria-current={suivi ? undefined : 'true'}>Recrutement</Link><Link href="/suivi" aria-current={suivi ? 'true' : undefined}>Suivi social</Link></nav>}
-        <nav aria-label="Menu principal">{liens.map(([h, n, nb]) => <Link key={h} href={h} aria-current={ici === h || (h === '/suivi/personnes' && ici === '/suivi/dossier') ? 'page' : undefined}>{n}{nb ? <b aria-label={`${nb} à faire`}>{nb}</b> : null}</Link>)}</nav>
-        <span className="moi">{o.moi.prenom}<button className="discret" onClick={() => void deconnecter()}>Se déconnecter</button></span></header>
-    </>
+        <nav className="menu" aria-label="Menu principal">{liens.map(([h, n, court, ic, nb]) => <Link key={h} href={h} aria-current={ici === h || (h === '/suivi/personnes' && ici === '/suivi/dossier') ? 'page' : undefined}><Icone nom={ic} taille={20} /><span className="long">{n}</span><span className="court">{court}</span>{nb ? <b aria-label={`${nb} à faire`}>{nb}</b> : null}</Link>)}
+          <button className="plus" aria-expanded={plus} onClick={() => setPlus(!plus)}><Icone nom={plus ? 'non' : 'plus'} taille={20} />{plus ? 'Fermer' : 'Plus'}</button></nav>
+        <span className="moi">{o.moi.prenom}<button className="discret" onClick={() => void deconnecter()}><Icone nom="sortie" /> Se déconnecter</button></span></header>
+      <div className="page">
+        {alerte}
+        {o.test && <div className="bandeau test"><strong>Version de test, données fictives.</strong> <span>Nous sommes le {dateLongue(auj)}.</span>
+          <button onClick={() => avancer(o.decalage + 1)}>Avancer d&apos;un jour</button><label>Aller au <input type="date" value={auj} onChange={(e) => { if (e.target.value > '2026') void avancer(Math.round((Date.parse(e.target.value) - Date.parse(jourParis(new Date()))) / 864e5)); }} /></label>{o.decalage !== 0 && <button onClick={() => avancer(0)}>Revenir à aujourd&apos;hui</button>}</div>}
+        {aPurger && o.gere && <div className="bandeau orange" role="alert">La {aPurger.nom.toLowerCase()} est terminée : ses données personnelles sont à supprimer.{o.admin ? <Link href="/reglages#donnees">Ouvrir</Link> : ' Prévenez Tarik.'}</div>}
+        <div className="haut-page"><Barre pages={pages} /></div>
+        {children}
+      </div>
+    </div>
   );
 }

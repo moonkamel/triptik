@@ -37,13 +37,13 @@ test('S2. anciennes sessions : une liste collée', async () => {
   expect((await dossierDe('Exemple')).telephone).toBe('+33639980011');
 });
 test('S3. démarches : étapes, dépôt, échéance de relance', async () => {
-  await j.getByRole('link', { name: 'Personnes', exact: true }).click(); await j.getByRole('link', { name: 'Awa Modèle' }).click(); await expect(j.getByRole('heading', { name: 'Awa Modèle' })).toBeVisible();
+  await j.getByRole('link', { name: 'Personnes', exact: true }).click(); await j.locator('.personnes').getByRole('link', { name: 'Awa Modèle' }).click(); await expect(j.getByRole('heading', { name: 'Awa Modèle' })).toBeVisible(); await expect(j.locator('.suite')).toContainText('Ajoutez une première démarche');
   await j.locator('section', { has: j.getByRole('heading', { name: 'Démarches' }) }).getByRole('button', { name: 'Ajouter' }).click(); const b = j.locator('dialog[open]');
   await expect(b.getByText(/MDPH/)).toHaveCount(0);
   for (const c of ['Complémentaire santé solidaire', 'Demande de logement social', 'RSA']) await b.getByLabel(new RegExp(c, 'i')).first().check();
   await verifier(j, 'choix des démarches'); await b.getByRole('button', { name: 'Ajouter 3 démarches' }).click(); await expect(b).toHaveCount(0);
   const d = await dossierDe('Modèle'), lire = async (c: string) => (await sql('select etat, fait, echeance::text, deposee_le::text from public.suivi_demarches where dossier_id = $1 and code = $2', [d.id, c]))[0];
-  const carte = j.locator('.demarche').filter({ hasText: /complémentaire santé/i }); await carte.locator('.demarche-tete').click(); await carte.getByRole('checkbox').first().check(); await expect.poll(async () => (await lire('c2s')).fait).toEqual(['e0']);
+  const carte = j.locator('.demarche').filter({ hasText: /complémentaire santé/i }); await carte.locator('.demarche-tete').click(); await carte.locator('.parcours button').first().click(); await expect.poll(async () => (await lire('c2s')).fait).toEqual(['e0']);
   await carte.getByRole('button', { name: 'Demande déposée' }).click(); await enregistre(j, /Relance proposée le/); expect(await lire('c2s')).toMatchObject({ etat: 'deposee', deposee_le: '2027-03-10', echeance: '2027-05-09' });
   const l = j.locator('.demarche').filter({ hasText: /logement social/i }); await l.locator('.demarche-tete').click(); await l.getByRole('button', { name: 'Bloquée' }).click(); await expect.poll(async () => (await lire('logement-social')).etat).toBe('bloquee');
   await l.getByRole('textbox', { name: 'Note' }).fill('Attend le dernier avis d’imposition'); await l.getByRole('button', { name: 'Enregistrer la note' }).click(); await expect(l.getByRole('button', { name: 'Enregistrer la note' })).toHaveCount(0);
@@ -58,7 +58,7 @@ test('S4. rendez-vous, objectifs, textes interdits', async () => {
 test('S5. ma journée et liste reflètent la base', async () => {
   const [d, e] = [await dossierDe('Exemple'), await dossierDe('Témoin')];
   await sql("update public.suivi_dossiers set dernier_contact = '2027-01-20' where id = $1", [d.id]); await sql("insert into public.suivi_demarches (id, dossier_id, code, titre, echeance) values (gen_random_uuid(), $1, 'titre-sejour', 'Renouveler le titre de séjour', '2027-03-08')", [e.id]);
-  await j.goto('/suivi'); const t = j.locator('.taches');
+  await j.goto('/suivi'); const t = j.locator('.taches'); await j.getByText(/Voir toute la liste/).click();
   await expect(t.locator('li').first()).toContainText('2 jours de retard'); await expect(t).toContainText('Prendre des nouvelles'); await expect(t).toContainText('bloquée'); await expect(j.locator('.agenda')).toContainText('14h30');
   await j.waitForTimeout(300); await verifier(j, 'journée'); await large(j); await capture(j, '22-suivi-journee', true);
   await j.getByRole('link', { name: 'Personnes', exact: true }).click(); await expect(j.locator('.personnes li')).toHaveCount(5); await j.getByRole('button', { name: 'Session 3' }).click(); await expect(j.locator('.personnes li')).toHaveCount(3); await j.getByRole('button', { name: 'Toutes' }).click(); await verifier(j, 'personnes'); await large(j); await capture(j, '24-suivi-personnes');
@@ -90,14 +90,14 @@ test('S9. Tarik ne voit que des nombres, les formateurs rien', async ({ browser 
     const p = await entrer(browser, n), recu: string[] = []; p.on('response', async (r) => { if (r.url().includes('/rest/')) recu.push(await r.text().catch(() => '')); });
     await p.goto('/suivi/personnes'); await expect(p).not.toHaveURL(/personnes/); await p.goto('/suivi');
     if (n === 'tarik') { await expect(p.getByRole('heading', { name: 'Suivi social en chiffres' })).toBeVisible(); await expect(p.locator('.carte-session')).toHaveCount(3); await expect(p.getByText('moins de 5').first()).toBeVisible(); await verifier(p, 'chiffres'); await capture(p, '30-suivi-chiffres'); await expect(p.locator('body')).not.toContainText('Exemple'); expect(recu.join('')).not.toContain('Dalia'); }
-    else { await expect(p).not.toHaveURL(/suivi/); await expect(p.locator('.accueil, .personnes, .carte-session')).toHaveCount(0); }
+    else { await expect(p).not.toHaveURL(/suivi/); await expect(p.locator('.pile, .personnes, .carte-session')).toHaveCount(0); }
     expect(await p.evaluate(async () => (await fetch('/api/cerfa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"numero":"14069"}' })).status)).toBe(403);
     await p.context().close();
   }
 });
 test('S10. téléphone, suppression, aucun identifiant dans les adresses', async () => {
   await j.setViewportSize({ width: 390, height: 844 });
-  for (const u of ['', '/personnes', '/demarches', '/documents', '/annuaire', `/dossier#${(await dossierDe('Modèle')).id}`]) { await j.goto('about:blank'); await j.goto(`/suivi${u}`); await expect(j.locator('h1').first()).toBeVisible(); await j.waitForTimeout(200); await large(j); }
+  for (const u of ['', '/semaine', '/personnes', '/demarches', '/documents', '/annuaire', `/dossier#${(await dossierDe('Modèle')).id}`]) { await j.goto('about:blank'); await j.goto(`/suivi${u}`); await expect(j.locator('h1').first()).toBeVisible(); await j.waitForTimeout(200); await large(j); }
   await capture(j, '31-suivi-telephone'); await j.setViewportSize({ width: 1366, height: 768 });
   await j.getByRole('button', { name: 'Supprimer le dossier' }).click(); const b = j.locator('dialog[open]'); await expect(b.getByRole('button', { name: 'Supprimer définitivement' })).toBeDisabled(); await b.getByLabel(/SUPPRIMER/).fill('SUPPRIMER'); await b.getByRole('button', { name: 'Supprimer définitivement' }).click();
   await expect(j).toHaveURL(/personnes/); expect(await dossierDe('Modèle')).toBeUndefined(); expect((await sql('select count(*) n from public.suivi_evenements'))[0].n).toBe('0');

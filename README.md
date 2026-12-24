@@ -30,7 +30,7 @@ npm run dev
 |---|---|
 | `npm test` | import, colonnes ignorées, téléphones, doublons, relances, messages |
 | `npm run test:base` | droits de chaque compte, appels directs au serveur |
-| `npm run test:navigateur` | parcours complet, accessibilité. Demande `npm run build` et, pour les SMS, une heure entre 9h et 19h |
+| `npm run test:navigateur` | parcours complets, nouvelle interface, accessibilité en clair et en sombre. Demande `npm run build` et, pour les SMS, une heure entre 9h et 19h |
 | `npm run verifier-officiel` | compare les fiches, portails, contacts et CERFA du suivi social avec les sites officiels. Après relecture d'une nouvelle version : ajouter `-- --noter` |
 | `npm run test:sauvegarde` | sauvegarde et restauration. **Remet la base locale à zéro** |
 
@@ -40,5 +40,7 @@ npm run dev
 - `src/lib/import.ts` : le tri des colonnes, exécuté dans le navigateur.
 - `supabase/migrations` : tables, droits et actions. Toute écriture sur un candidat passe par une fonction de la base.
 - `src/lib/messagerie` : l'interface des prestataires d'envoi.
+- `src/app/interface.css` : menu, barre, thème clair et sombre (il suit l'ordinateur).
+- `src/lib/social/phrase.ts` : la compréhension des phrases de la barre, dans le navigateur, sans service extérieur.
 - `src/lib/social` : catalogue des démarches et des contacts, préremplissage des CERFA, courriers, tâches du jour.
 - Suivi social : seul le rôle « accompagnement » lit les dossiers, et la base l'impose. L'administrateur n'a que des nombres.

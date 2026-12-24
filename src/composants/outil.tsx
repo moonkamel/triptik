@@ -31,7 +31,7 @@ interface Outil extends Donnees {
   presents: Map<string, string>; suivre: (id: string | null) => void;
   agir: (id: string, action: string, p?: object, silencieux?: boolean) => Promise<boolean>;
   annuler: (journal: number) => Promise<void>; integrer: (f: FicheRendue[]) => void;
-  dire: (texte: string, o?: { erreur?: boolean; journal?: number | null }) => void; recharger: () => Promise<void>;
+  dire: (texte: string, o?: { erreur?: boolean; journal?: number | null; annuler?: () => void }) => void; recharger: () => Promise<void>;
   ecrire: (d: DemandeMessage) => void; ouvrirFiche: (id: string) => void; sortir: (id: string) => void; appelerPrescripteur: (id: string) => void;
   setEvaluation: (e: Evaluation) => void;
 }
@@ -76,7 +76,7 @@ export function FournisseurOutil({ moi, children }: { moi: Profil; children: Rea
   const [panne, setPanne] = useState(false);
   const [tic, setTic] = useState(() => Date.now());
   const [presents, setPresents] = useState<Map<string, string>>(new Map());
-  const [toast, setToast] = useState<{ texte: string; erreur?: boolean; journal?: number | null; cle: number } | null>(null);
+  const [toast, setToast] = useState<{ texte: string; erreur?: boolean; journal?: number | null; annuler?: () => void; cle: number } | null>(null);
   const [message, setMessage] = useState<DemandeMessage | null>(null);
   const [fiche, setFiche] = useState<string | null>(null);
   const [sortie, setSortie] = useState<string | null>(null);
@@ -88,7 +88,7 @@ export function FournisseurOutil({ moi, children }: { moi: Profil; children: Rea
   const recharger = useCallback(async () => { try { setD(await charger(moi)); setPanne(false); } catch { setPanne(true); } }, [moi]);
   useEffect(() => { void recharger(); }, [recharger]);
   useEffect(() => { const i = setInterval(() => setTic(Date.now()), 30000); return () => clearInterval(i); }, []);
-  useEffect(() => { if (!toast) return; const i = setTimeout(() => setToast(null), toast.journal ? 12000 : 7000); return () => clearTimeout(i); }, [toast]);
+  useEffect(() => { if (!toast) return; const i = setTimeout(() => setToast(null), toast.journal || toast.annuler ? 12000 : 7000); return () => clearTimeout(i); }, [toast]);
 
   const sessionId = d ? (d.sessions.find((x) => x.active) ?? d.sessions[0]).id : null;
   // Temps réel. La base ne diffuse à chacun que ce qu'il a le droit de lire.
@@ -204,6 +204,7 @@ export function FournisseurOutil({ moi, children }: { moi: Profil; children: Rea
       <div className="toasts" role="status" popover="manual" ref={(n) => { if (n && toast) { try { n.hidePopover(); } catch {} n.showPopover(); } }}>
         {toast && <div key={toast.cle} className={toast.erreur ? 'toast erreur' : 'toast'}><span>{toast.texte}</span>
           {toast.journal && <button onClick={() => { const j = toast.journal!; setToast(null); void annuler(j); }}>Annuler</button>}
+          {toast.annuler && <button onClick={() => { const f = toast.annuler!; setToast(null); f(); }}>Annuler</button>}
           <button className="discret" aria-label="Fermer" onClick={() => setToast(null)}>✕</button></div>}
       </div>
     </Ctx.Provider>

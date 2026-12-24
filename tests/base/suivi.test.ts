@@ -64,6 +64,19 @@ describe('durée de vie', () => {
     await e('note', '2021-01-05T10:00:00Z'); await e('rdv', '2099-01-05T10:00:00Z', false); expect(await contact(d.id)).toBe('2020-01-01');
     await e('appel', '2021-02-05T10:00:00Z'); expect(await contact(d.id)).toBe('2021-02-05');
   });
+  it('annuler ou supprimer un échange remet la vraie date, jamais avant l’ouverture du dossier', async () => {
+    const d = neuf(), e1 = cle(), e2 = cle(); await justine.from('suivi_dossiers').insert(d);
+    await sql("update public.suivi_dossiers set cree_le = '2020-01-01 09:00Z', dernier_contact = '2020-01-01' where id = $1", [d.id]);
+    const e = async (id: string, type: string, quand: string, fait = true) => expect((await justine.from('suivi_evenements').insert({ id, dossier_id: d.id, type, quand, fait })).error).toBeNull();
+    await e(e1, 'appel', '2021-02-05T10:00:00Z'); await e(e2, 'rdv', '2021-03-05T10:00:00Z', false); expect(await contact(d.id)).toBe('2021-02-05');
+    await justine.from('suivi_evenements').update({ fait: true }).eq('id', e2); expect(await contact(d.id)).toBe('2021-03-05');
+    await justine.from('suivi_evenements').update({ fait: false }).eq('id', e2); expect(await contact(d.id)).toBe('2021-02-05');
+    await justine.from('suivi_evenements').delete().eq('id', e1); expect(await contact(d.id)).toBe('2020-01-01');
+  });
+  it('le délai de réponse reste vide sous 5 personnes', async () => {
+    const delai = async () => (await tarik.rpc('suivi_chiffres')).data.delai_reponse, un = async () => { const d = neuf(); await justine.from('suivi_dossiers').insert(d); await sql("insert into public.suivi_demarches (dossier_id, code, titre, etat, deposee_le, finie_le) values ($1,'c2s','C2S','finie','2026-01-01','2026-01-11')", [d.id]); };
+    for (let i = 0; i < 4; i++) await un(); expect(await delai()).toBeNull(); await un(); expect(await delai()).toBe(10);
+  });
   it('la purge du recrutement garde le suivi ; l’effacement d’une personne efface aussi son suivi', async () => {
     const s = (await sql('select id from public.sessions where active'))[0].id, creer = async (nom: string) => (await sql("insert into public.candidats (session_id, prenom, nom) values ($1, 'Test', $2) returning id", [s, nom]))[0].id;
     const a = await creer('GARDE'), b = await creer('EFFACE'), da = neuf({ candidat_id: a }), db = neuf({ candidat_id: b });

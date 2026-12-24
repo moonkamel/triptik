@@ -102,7 +102,7 @@ test('5. deux comptes en même temps : direct, présence, pas d’écrasement', 
   t = await entrer(browser, 'tarik'); await j.goto('/'); await expect(ligne(j, 'Farid Ahmadi')).toBeVisible();
   await ligne(j, 'Farid Ahmadi').getByRole('button', { name: 'Farid Ahmadi Lille' }).click();
   await expect(ligne(t, 'Farid Ahmadi')).toContainText('Justine est sur cette fiche'); await capture(t, '09-collegue-sur-la-fiche');
-  await j.getByLabel('Note').fill('Rappeler après 16h'); await j.getByLabel('Note').blur(); await expect(j.locator('.toast')).toContainText('Enregistré');
+  await j.getByRole('textbox', { name: 'Note' }).fill('Rappeler après 16h'); await j.getByRole('textbox', { name: 'Note' }).blur(); await expect(j.locator('.toast')).toContainText('Enregistré');
   await j.locator('dialog').getByRole('button', { name: 'Fermer' }).first().click();
   await expect(ligne(t, 'Farid Ahmadi')).not.toContainText('Justine est sur');
   const avant = await compteur(t, 'a_relancer').locator('b').textContent();

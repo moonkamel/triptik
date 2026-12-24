@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Etiquette, Icone, Vide, type Ton } from '@/composants/base';
+import { Colonnes } from '@/composants/colonnes';
 import { RESULTATS } from '@/composants/fiche';
 import { Groupe } from '@/composants/groupe';
 import { Importer } from '@/composants/importer';
@@ -31,7 +32,7 @@ function resume(l: Contact[], maintenant: Date): { ton: Ton; icone: string; mot:
 export default function TableauDeBord() {
   const o = useOutil(), route = useRouter(), cherche = useRef<HTMLInputElement>(null);
   const [compteur, setCompteur] = useState<Compteur | null>(null), [q, setQ] = useState(''), [canal, setCanal] = useState(''), [structure, setStructure] = useState(''), [jour, setJour] = useState(''), [charge, setCharge] = useState(''), [retard, setRetard] = useState(false);
-  const [choisis, setChoisis] = useState(new Set<string>()), [groupe, setGroupe] = useState<{ ids: string[]; quoi: 'candidat' | 'prescripteur' } | null>(null);
+  const [vue, setVue] = useState<'liste' | 'colonnes'>(() => (localStorage.getItem('triptik-vue') === 'colonnes' ? 'colonnes' : 'liste')), [choisis, setChoisis] = useState(new Set<string>()), [groupe, setGroupe] = useState<{ ids: string[]; quoi: 'candidat' | 'prescripteur' } | null>(null);
   useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName) && !document.querySelector('dialog[open]')) { e.preventDefault(); cherche.current?.focus(); } }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, []);
 
   const actifs = useMemo(() => [...o.candidats.values()].filter((c) => o.etats.get(c.id)?.compteur), [o.candidats, o.etats]);
@@ -56,6 +57,8 @@ export default function TableauDeBord() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [actifs, o.etats, o.prescripteurs, o.creneaux, compteur, q, canal, structure, jour, charge, retard]);
 
+  // Évalués et intégrés : visibles dans les colonnes, sauf si un filtre de relance est posé.
+  const apres = compteur || retard || canal || charge ? [] : [...o.candidats.values()].filter((c) => ['evalue', 'liste_attente', 'integre'].includes(c.etape) && (!structure || structureDe(c) === structure) && (!jour || jourEval(c) === jour) && normaliser(q).split(' ').filter(Boolean).every((m) => normaliser(`${c.prenom} ${c.nom} ${c.ville} ${structureDe(c)}`).includes(m))).sort((a, b) => a.nom.localeCompare(b.nom));
   if (o.candidats.size === 0) return <main id="contenu"><Importer /></main>;
   const uniques = (l: string[]) => [...new Set(l.filter(Boolean))].sort();
   const sortis = [...o.candidats.values()].filter((c) => c.etape === 'sorti').length, integres = [...o.candidats.values()].filter((c) => c.etape === 'integre').length, places = o.session.places_a11 + o.session.places_a1;
@@ -73,6 +76,7 @@ export default function TableauDeBord() {
     if (a.type === 'appel') return a.cible === 'candidat' ? route.push(`/appel?c=${c.id}`) : o.appelerPrescripteur(c.id);
     o.ecrire({ candidats: [c.id], cible: a.cible, canal: a.canal as 'sms' | 'mail', modele: a.modele! });
   }
+  const changerVue = (v: 'liste' | 'colonnes') => { setVue(v); setChoisis(new Set()); try { localStorage.setItem('triptik-vue', v); } catch {} };
   const visibles = liste.map((c) => c.id), coches = visibles.filter((i) => choisis.has(i));
   const cocher = (id: string) => setChoisis((s) => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n; });
   const filtre = canal || structure || jour || charge || retard || q || compteur;
@@ -88,16 +92,17 @@ export default function TableauDeBord() {
       {regroupes.map(([p, l]) => <div key={p} className="bandeau orange"><span>{nomPrescripteur(o.prescripteurs.get(p))} a {l.length} candidats sans réponse.</span><button onClick={() => setGroupe({ ids: l, quoi: 'prescripteur' })}>Écrire un seul mail</button></div>)}
       <section className="filtres" aria-label="Filtres">
         {coches.length ? <><strong>{coches.length} choisi{coches.length > 1 ? 's' : ''}</strong><button className="principal" onClick={() => setGroupe({ ids: coches, quoi: 'candidat' })}>Relancer par SMS</button><button onClick={() => setGroupe({ ids: coches, quoi: 'prescripteur' })}>Relancer les prescripteurs</button><button className="discret" onClick={() => setChoisis(new Set())}>Tout décocher</button></> : <>
-          <label className="recherche"><Icone nom="loupe" /><span className="invisible">Rechercher</span><input ref={cherche} type="search" placeholder="Rechercher un nom, une ville, un numéro" value={q} onChange={(e) => setQ(e.target.value)} /></label>
-          <select aria-label="Action à faire" value={canal} onChange={(e) => setCanal(e.target.value)}><option value="">Toutes les actions</option><option value="appel">Appeler</option><option value="sms">Écrire un SMS</option><option value="mail">Écrire un mail</option><option value="prescripteur">Voir le prescripteur</option></select>
-          <select aria-label="Structure" value={structure} onChange={(e) => setStructure(e.target.value)}><option value="">Toutes les structures</option>{uniques(actifs.map(structureDe)).map((s) => <option key={s}>{s}</option>)}</select>
-          <select aria-label="Date d'évaluation" value={jour} onChange={(e) => setJour(e.target.value)}><option value="">Toutes les dates</option>{uniques(actifs.map(jourEval)).map((s) => <option key={s} value={s}>{dateCourte(s)}</option>)}</select>
-          <select aria-label="Personne en charge" value={charge} onChange={(e) => setCharge(e.target.value)}><option value="">Toute l&apos;équipe</option><option value="aucun">Sans personne</option>{o.profils.filter((p) => p.role !== 'formateur').map((p) => <option key={p.id} value={p.id}>{p.prenom}</option>)}</select>
+          <label className="recherche"><Icone nom="loupe" /><span className="invisible">Rechercher</span><input ref={cherche} type="search" placeholder="Nom, ville, numéro" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+          <select aria-label="Action à faire" value={canal} onChange={(e) => setCanal(e.target.value)}><option value="">Actions</option><option value="appel">Appeler</option><option value="sms">Écrire un SMS</option><option value="mail">Écrire un mail</option><option value="prescripteur">Voir le prescripteur</option></select>
+          <select aria-label="Structure" value={structure} onChange={(e) => setStructure(e.target.value)}><option value="">Structures</option>{uniques(actifs.map(structureDe)).map((s) => <option key={s}>{s}</option>)}</select>
+          <select aria-label="Date d'évaluation" value={jour} onChange={(e) => setJour(e.target.value)}><option value="">Dates</option>{uniques(actifs.map(jourEval)).map((s) => <option key={s} value={s}>{dateCourte(s)}</option>)}</select>
+          <select aria-label="Personne en charge" value={charge} onChange={(e) => setCharge(e.target.value)}><option value="">Équipe</option><option value="aucun">Sans personne</option>{o.profils.filter((p) => p.role !== 'formateur').map((p) => <option key={p.id} value={p.id}>{p.prenom}</option>)}</select>
           <button aria-pressed={retard} onClick={() => setRetard(!retard)}>En retard</button>
           {filtre ? <button className="discret" onClick={() => { setCompteur(null); setQ(''); setCanal(''); setStructure(''); setJour(''); setCharge(''); setRetard(false); }}>Effacer</button> : null}
-          <Link className="bouton pousse" href="/import">Importer</Link></>}
+          <Link className="bouton pousse" href="/import">Importer</Link>
+          <div className="segments" role="group" aria-label="Affichage"><button aria-pressed={vue === 'liste'} onClick={() => changerVue('liste')}>Liste</button><button aria-pressed={vue === 'colonnes'} onClick={() => changerVue('colonnes')}>Colonnes</button></div></>}
       </section>
-      <div className="cadre-table"><table className="contacts">
+      {vue === 'colonnes' ? <Colonnes liste={liste} suite={apres} agirSur={agirSur} /> : <div className="cadre-table"><table className="contacts">
         <thead><tr><th className="c"><input type="checkbox" aria-label="Tout cocher" checked={visibles.length > 0 && coches.length === visibles.length} onChange={() => setChoisis(coches.length === visibles.length ? new Set() : new Set(visibles))} /></th><th>Candidat</th><th>Téléphone</th><th>SMS</th><th>Prescripteur</th><th>Prochaine action</th></tr></thead>
         <tbody>{liste.map((c) => {
           const e = o.etats.get(c.id)!, ks = o.contactsDe(c.id), cand = ks.filter((k) => k.cible === 'candidat'), p = o.prescripteurs.get(c.prescripteur_id ?? '');
@@ -117,7 +122,7 @@ export default function TableauDeBord() {
               </div></td>
             </tr>);
         })}</tbody></table>
-        {!liste.length && <Vide>{actifs.length ? 'Personne ne correspond à ces filtres.' : 'Plus personne à contacter pour cette session.'}</Vide>}</div>
+        {!liste.length && <Vide>{actifs.length ? 'Personne ne correspond à ces filtres.' : 'Plus personne à contacter pour cette session.'}</Vide>}</div>}
       {groupe && <Groupe {...groupe} fermer={() => { setGroupe(null); setChoisis(new Set()); }} />}
     </main>);
 }

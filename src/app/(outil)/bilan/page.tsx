@@ -1,6 +1,7 @@
 'use client';
 import { useMemo, useState } from 'react';
 import { Vide } from '@/composants/base';
+import { BoutonRapport } from '@/composants/rapport';
 import { useOutil } from '@/composants/outil';
 import { calculerBilan } from '@/lib/bilan';
 import { telecharger, versCsv } from '@/lib/csv';
@@ -14,7 +15,7 @@ export default function PageBilan() {
     ...b.canaux.map((x) => ['Canal', x.canal, x.contactes, `${x.repondu} réponses, ${x.taux} %`]), ...b.motifs.map((x) => ['Motif de sortie', x.nom, x.nombre, '']),
     ...b.structures.map((x) => ['Structure', x.structure, x.inscrits, `${x.presents} présents, ${x.integres} intégrés, ${x.sortis} sortis`])]));
   return (
-    <main id="contenu" className="bilan"><div className="titre"><h1>Bilan</h1>{o.sessions.length > 1 && <select aria-label="Session" value={id} onChange={(e) => setId(e.target.value)}>{o.sessions.map((x) => <option key={x.id} value={x.id}>{x.nom}</option>)}</select>}<button disabled={!b} onClick={exporter}>Exporter en CSV</button></div>
+    <main id="contenu" className="bilan"><div className="titre"><h1>Bilan</h1>{o.sessions.length > 1 && <select aria-label="Session" value={id} onChange={(e) => setId(e.target.value)}>{o.sessions.map((x) => <option key={x.id} value={x.id}>{x.nom}</option>)}</select>}<button disabled={!b} onClick={exporter}>Exporter en CSV</button>{b && <BoutonRapport key={s.id} principal recrutement={{ nom: s.nom, bilan: b }} />}</div>
       {!b ? <Vide>Le bilan de cette session sera figé au moment de la suppression des données.</Vide> : <>
         <section><h2>De l&apos;inscription à l&apos;intégration</h2><ul className="barres">{b.entonnoir.map((x) => <li key={x.nom}><span>{x.nom}</span><i><u style={{ width: `${(x.nombre / max) * 100}%` }} /></i><b>{x.nombre}</b></li>)}</ul></section>
         <div className="deux-colonnes"><section><h2>Premier contact</h2><p className="grand">{b.delaiPremierContact === null ? 'Pas encore' : `${String(b.delaiPremierContact).replace('.', ',')} jour${b.delaiPremierContact >= 2 ? 's' : ''}`}</p><p>en moyenne après l&apos;import, en jours ouvrés</p>
