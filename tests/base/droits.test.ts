@@ -9,7 +9,7 @@ const anonyme = createClient(URL_BASE, CLE);
 const ligne = (nom: string, tel: string, x = {}) => ({ tally_id: null, inscrit_le: null, civilite: '', nom, prenom: 'Test', telephone: tel, email: '', ville: '', dossier_a_verifier: false,
   prescripteur: { structure: 'CCAS', nom: 'Petit', prenom: 'Nadia', telephone: '+33639981201', email: 'n@exemple.test' }, referent: null, ...x });
 const importer = (c: SupabaseClient, l: object[]) => c.rpc('importer', { p_session: session, p_lignes: l });
-const cand = async (nom: string) => (await sql('select * from public.candidats where nom = $1', [nom]))[0];
+const cand = async (nom: string): Promise<any> => (await sql('select * from public.candidats where nom = $1', [nom]))[0];
 const agir = async (c: SupabaseClient, nom: string, action: string, p: object, k = cle(), v?: number) => { const x = await cand(nom); return c.rpc('agir', { p_candidat: x.id, p_version: v ?? x.version, p_action: action, p, p_cle: k }); };
 const TABLES_CONTACTS = ['candidats', 'contacts', 'prescripteurs', 'salesforce_lignes', 'modeles', 'correspondances'];
 
