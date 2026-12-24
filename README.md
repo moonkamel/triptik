@@ -2,7 +2,7 @@
 
 Deux espaces : **Recrutement**, de l'import Tally au message de rentrée, et **Suivi social**, pour accompagner les personnes intégrées et celles des sessions précédentes.
 
-- [Guide du recrutement](docs/guide-justine.pdf) · [Guide du suivi social](docs/guide-suivi.pdf) · [Mise en ligne](docs/mise-en-ligne.md) · [Google Agenda](docs/google-agenda.md) · [Guide illustré](docs/guide-illustre-justine.pdf) (images : `npx playwright test --config tests/guide.config.ts`, puis `node docs/guide-illustre.mjs`) · données fictives : `exemple-tally.csv`
+- [Guide du recrutement](docs/guide-justine.pdf) · [Guide du suivi social](docs/guide-suivi.pdf) · [Mise en ligne](docs/mise-en-ligne.md) · [Google Agenda](docs/google-agenda.md) · [Présentation illustrée](docs/presentation-triptik.pdf) (images : `npx playwright test --config tests/presentation.config.ts`, puis `node docs/presentation-triptik.mjs`) · données fictives : `exemple-tally.csv`
 
 ## Lancer en local (Docker et Node 22)
 

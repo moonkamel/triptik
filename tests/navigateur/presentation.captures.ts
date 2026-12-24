@@ -1,5 +1,5 @@
-// Captures du guide illustré (docs/guide-illustre-justine). Hors des tests habituels. Données fictives uniquement.
-// npx playwright test --config tests/guide.config.ts
+// Captures de la présentation (docs/presentation-triptik). Hors des tests habituels. Données fictives uniquement.
+// npx playwright test --config tests/presentation.config.ts
 import { readFileSync, writeFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { analyser, associer, lireCsv, preparerEnvoi } from '../../src/lib/import';
@@ -15,10 +15,14 @@ async function photo(p: Page, nom: string, l: Locator[] = [], pas: [number, numb
   const v = p.viewportSize()!; reperes[nom] = [];
   for (const [i, x] of l.entries()) { await expect(x, `${nom} ${i + 1}`).toBeVisible(); const b = (await x.boundingBox())!, [dx, dy] = pas[i] ?? [0, 0]; reperes[nom].push({ x: ((b.x + dx) / v.width) * 100, y: ((b.y + dy) / v.height) * 100 }); }
   for (const r of reperes[nom]) { expect(r.y, `${nom} : repère visible`).toBeLessThan(100); expect(r.y).toBeGreaterThanOrEqual(0); }
-  await p.screenshot({ path: `docs/guide-images/${nom}.jpg`, type: 'jpeg', quality: 88, animations: 'disabled' });
+  await p.screenshot({ path: `docs/presentation-images/${nom}.jpg`, type: 'jpeg', quality: 88, animations: 'disabled' });
 }
-test('captures du guide', async ({ browser }) => {
-  test.setTimeout(110000); await ouvrir(); await vider(); await creerComptes(); await sql("update public.environnement set decalage = make_interval(days => (date '2027-03-10' - (now() at time zone 'Europe/Paris')::date))");
+let signataire = '';
+test.beforeAll(async () => { signataire = (await sql('select signataire from public.sessions where active'))[0].signataire; });
+test.afterAll(async () => { await sql('update public.sessions set signataire = $1 where active', [signataire]); });
+test('captures de la présentation', async ({ browser }) => {
+  test.setTimeout(110000); await ouvrir(); await vider(); await creerComptes(); await sql("update public.profils set prenom = 'Camille' where prenom = 'Justine'"); await sql("update public.sessions set signataire = 'Camille' where active"); // Prénom inventé : la présentation ne nomme personne de l'équipe.
+  await sql("update public.environnement set decalage = make_interval(days => (date '2027-03-10' - (now() at time zone 'Europe/Paris')::date))");
   const t = await connecter('tarik'), s = (await sql('select id, date_rentree::text d from public.sessions where active'))[0], csv = lireCsv(readFileSync('exemple-tally.csv', 'utf8'));
   await t.rpc('importer', { p_session: s.id, p_lignes: preparerEnvoi(analyser(csv, associer(csv.entetes, {}), s.d, []), new Set()) });
   const gr = (await sql('select id from public.suivi_groupes order by ordre desc'))[0].id;
@@ -60,5 +64,5 @@ test('captures du guide', async ({ browser }) => {
   await sql("update public.environnement set decalage = make_interval(days => (date '2027-03-10' - (now() at time zone 'Europe/Paris')::date))");
   const m = await (await browser.newContext({ storageState: await j.context().storageState(), viewport: { width: 390, height: 780 }, deviceScaleFactor: 2 })).newPage();
   for (const [n, u] of [['tel-journee', '/suivi'], ['tel-semaine', '/suivi/semaine']]) { await m.goto(u); await expect(m.getByRole('heading', { level: 1 })).toBeVisible(); await m.waitForTimeout(800); await photo(m, n); }
-  writeFileSync('docs/guide-images/reperes.json', JSON.stringify(reperes, null, 1)); await fermer();
+  writeFileSync('docs/presentation-images/reperes.json', JSON.stringify(reperes, null, 1)); await fermer();
 });
