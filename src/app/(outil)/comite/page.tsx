@@ -34,7 +34,7 @@ export default function Comite() {
       <p>Oral {fr(e.fr_po)} / {fr(e.fr_co)}<br />Écrit {fr(e.fr_pe)} / {fr(e.fr_ce)}</p><p>Smartphone : {num(e.num_smartphone)}<br />Ordinateur : {num(e.num_ordinateur)}</p>
       {e.commentaire && <p className="commentaire">{e.commentaire}</p>}{e.motif_decision && <p><strong>{e.motif_decision}</strong></p>}
       {e.decision_validee_le ? <p className="aide">Validé{e.decision === 'attente' && o.gere && c.etape === 'liste_attente' && <> <button onClick={async () => { const { error } = await sb.rpc('rouvrir_decision', { p_candidat: c.id }); if (error) o.dire(texteErreur(error.message), { erreur: true }); await o.recharger(); }}>Reprendre</button></>}</p>
-        : o.gere && <div className="placer">{COLONNES.filter(([d]) => d !== e.decision).map(([d, n]) => <button key={d} aria-label={`Placer ${majuscule(c.prenom)} ${majuscule(c.nom)} : ${n}`} onClick={() => placer(e.candidat_id, d)}>{n.replace('Groupe ', '').replace("Liste d'", '')}</button>)}</div>}
+        : o.gere && <div className="placer">{COLONNES.filter(([d]) => d !== e.decision).map(([d, n]) => <button key={d} aria-label={`Placer ${majuscule(c.prenom)} ${majuscule(c.nom)} : ${n}`} onClick={() => placer(e.candidat_id, d)}>{d === 'attente' ? 'Attente' : n.replace('Groupe ', '')}</button>)}</div>}
     </article>); };
   const zone = (d: Decision | null) => ({ onDragOver: (x: React.DragEvent) => { if (glisse) x.preventDefault(); }, onDrop: (x: React.DragEvent) => { x.preventDefault(); if (glisse) void placer(glisse, d); setGlisse(null); } });
   if (!cartes.length) return <main id="contenu"><h1>Comité</h1><Vide>Les personnes évaluées apparaîtront ici.</Vide></main>;

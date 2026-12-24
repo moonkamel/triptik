@@ -10,8 +10,10 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --dir tests/unit",
-    "test:base": "vitest run --dir tests/base --no-file-parallelism",
+    "test": "vitest run tests/unit",
+    "test:base": "vitest run tests/base --no-file-parallelism",
+    "comptes-test": "node --no-warnings scripts/comptes-test.mts",
+    "test:sauvegarde": "SAUVEGARDE=1 vitest run tests/base/sauvegarde.manuel.ts",
     "test:navigateur": "playwright test --trace off"
   },
   "dependencies": {
@@ -27,6 +29,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.63.0",
     "@types/node": "^26.6.12",
     "@types/papaparse": "^5.5.3",
     "@types/pg": "^8.23.1",

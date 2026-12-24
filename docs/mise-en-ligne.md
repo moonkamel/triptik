@@ -1,0 +1,95 @@
+# Mise en ligne
+
+Deux environnements séparés : **test** (données fictives) et **réel**. Chacun a son projet Supabase et son projet Vercel. Commencer par le test. **Le réel ne s'ouvre qu'avec l'accord de Tarik.**
+
+## 1. Avant de commencer
+
+- [ ] Créer une organisation Supabase dédiée. Les deux places gratuites de l'organisation actuelle sont prises.
+- [ ] Pour le réel, choisir Supabase **Pro** : sauvegarde quotidienne, pas de mise en pause, déconnexion d'inactivité appliquée aussi par le serveur.
+- [ ] Pour le réel, vérifier l'offre Vercel : Hobby est réservé à un usage personnel et non commercial. Prévoir Pro, ou un autre hébergement européen.
+- [ ] Faire valider le traitement par la personne chargée de la protection des données : durée de conservation, information des candidats, contrats de sous-traitance avec Supabase et Vercel.
+- [ ] Vérifier les prix du moment sur les sites officiels.
+
+## 2. La base (à faire pour chaque environnement)
+
+1. Créer un projet Supabase, région **Paris (eu-west-3)**.
+2. Relier puis envoyer les tables :
+
+```bash
+npx supabase login
+```
+
+```bash
+npx supabase link --project-ref <référence du projet>
+```
+
+```bash
+npx supabase db push
+```
+
+3. Dans **Authentication**, reprendre les réglages de `supabase/config.jsonc` :
+   - inscriptions libres **désactivées** ;
+   - mot de passe de 12 caractères au minimum ;
+   - double authentification par application (TOTP) activée ;
+   - durée du jeton : 1800 secondes ;
+   - en Pro : « Inactivity timeout » à 30 minutes.
+4. **Projet de test seulement**, dans l'éditeur SQL : `update public.environnement set type = 'test';`
+   Ne jamais lancer cette ligne sur le réel : elle affiche le bandeau de test et permet d'avancer la date.
+
+## 3. Le site
+
+1. Importer le dépôt dans Vercel. La région Paris (`cdg1`) est déjà dans `vercel.json`.
+2. Ne pas activer Web Analytics ni Speed Insights : aucun traceur.
+3. Remplir les variables d'environnement, directement dans Vercel, jamais dans un message :
+
+| Variable | Où la trouver | Secrète |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase, réglages du projet | non |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase, API Keys, « publishable » | non |
+| `SUPABASE_SECRET_KEY` | Supabase, API Keys, « secret » | **oui** |
+| `MESSAGERIE_SECRET` | une longue suite au hasard, à inventer | **oui** |
+| `MESSAGERIE_FOURNISSEUR` | `simulateur` | non |
+
+4. Déployer.
+
+## 4. Le premier compte
+
+Créer un fichier `.env.reel` (déjà ignoré par Git) avec les trois variables Supabase, puis :
+
+```bash
+node --env-file=.env.reel scripts/premier-admin.mjs Tarik <mail> https://<adresse du site>
+```
+
+Ouvrir le lien affiché, configurer le téléphone, choisir un mot de passe. Supprimer ensuite `.env.reel`. Les trois autres comptes se créent dans **Réglages > Comptes**, chacun avec un lien à transmettre en privé.
+
+## 5. Contrôles après la mise en ligne
+
+- [ ] Le bandeau jaune « Version de test » est visible sur le test, absent sur le réel.
+- [ ] Un compte sans double authentification ne voit rien.
+- [ ] Hélène et Ryad n'ont accès qu'aux évaluations et au comité.
+- [ ] Sur le test : importer `exemple-tally.csv` et dérouler un candidat.
+- [ ] Ouvrir un SMS prérempli depuis l'ordinateur et le téléphone de Justine.
+- [ ] Réglages : téléphone de l'équipe renseigné, places par créneau vérifiées.
+
+## 6. Sauvegarde et restauration
+
+- **Chaque jour** : automatique avec Supabase Pro. Vérifier la date de la dernière dans Database > Backups.
+- **Copie chiffrée en plus** (demande Docker et openssl). `DATABASE_URL` est la connexion « Session pooler » ; `CLE_SAUVEGARDE` est une phrase longue, à garder dans un gestionnaire de mots de passe. Sans elle, la copie est perdue.
+
+```bash
+scripts/sauvegarde.sh
+```
+
+- **Restaurer** : créer un projet neuf, refaire l'étape 2, puis :
+
+```bash
+scripts/restaurer.sh <fichier>
+```
+
+Le script refuse une base qui n'est pas vide. Si les codes de téléphone sont refusés sur le nouveau projet, supprimer les facteurs dans Supabase (Authentication > Users) : chacun reconfigure son téléphone.
+
+- Les copies contiennent des données personnelles. **Après la suppression de fin de session, supprimer aussi les copies chiffrées.** Celles de Supabase s'effacent seules après quelques jours.
+
+## 7. Envoi connecté, plus tard
+
+Le mode manuel suffit pour démarrer. Pour l'envoi connecté : choisir le prestataire, obtenir par écrit la confirmation de l'hébergement dans l'Union européenne, écrire un fichier voisin de `src/lib/messagerie/simulateur.ts`, le déclarer dans `index.ts`, puis changer `MESSAGERIE_FOURNISSEUR`. Tant que ce n'est pas fait, la version réelle refuse le mode connecté. Un vrai prestataire est aussi refusé en environnement de test.

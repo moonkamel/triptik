@@ -33,7 +33,7 @@ export function Fiche({ id, fermer }: { id: string; fermer: () => void }) {
     <Boite titre={`${majuscule(c.prenom)} ${majuscule(c.nom)}`} fermer={fermer} large>
       <div className="fiche">
         <div>
-          <p className="rangee"><Etiquette ton={c.etape === 'sorti' ? 'gris' : c.etape === 'convocation_confirmee' || c.etape === 'integre' ? 'vert' : 'bleu'}>{LIBELLE_ETAPE[c.etape]}</Etiquette>
+          <p className="rangee"><Etiquette ton={['sorti', 'a_appeler', 'a_rappeler'].includes(c.etape) ? 'gris' : c.etape === 'convocation_confirmee' || c.etape === 'integre' ? 'vert' : 'bleu'}>{LIBELLE_ETAPE[c.etape]}</Etiquette>
             {c.motif_sortie && <span>{c.motif_sortie}</span>}{c.ne_plus_contacter && <Etiquette ton="rouge" icone="non">Ne plus contacter</Etiquette>}
             {c.dossier_a_verifier && !c.verifie && <Etiquette ton="orange" icone="alerte">Dossier à vérifier</Etiquette>}</p>
           <dl>

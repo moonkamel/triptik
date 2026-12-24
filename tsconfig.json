@@ -7,6 +7,7 @@
       "esnext"
     ],
     "strict": true,
+    "allowImportingTsExtensions": true,
     "noEmit": true,
     "noUncheckedIndexedAccess": false,
     "esModuleInterop": true,

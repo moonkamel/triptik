@@ -17,7 +17,8 @@ export const Etiquette = ({ ton, icone, children }: { ton: Ton; icone?: string; 
 
 export function Boite({ titre, fermer, large, children }: { titre: string; fermer: () => void; large?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); return () => d.close(); }, []);
+  // À la fermeture, on revient là où l'on était dans la page.
+  useEffect(() => { const d = ref.current!, avant = document.activeElement as HTMLElement | null; if (!d.open) d.showModal(); return () => { d.close(); if (avant?.isConnected) avant.focus({ preventScroll: true }); }; }, []);
   return (
     <dialog ref={ref} className={large ? 'boite large' : 'boite'} aria-label={titre} onCancel={(e) => { e.preventDefault(); fermer(); }} onMouseDown={(e) => { if (e.target === ref.current) fermer(); }}>
       <div className="boite-corps">

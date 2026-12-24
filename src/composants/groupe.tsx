@@ -38,7 +38,7 @@ export function Groupe({ ids, quoi, fermer }: { ids: string[]; quoi: 'candidat' 
       <ul className="lots">{vues.map(({ l, x }) => { const e = etat.get(l.cle), t = final(l, x.texte); return (
         <li key={l.cle}>
           <div className="lot-tete">{connecte && <input type="checkbox" aria-label={`Inclure ${x.nom}`} checked={!exclus.has(l.cle) && !x.blocages.length} disabled={x.blocages.length > 0 || !!e} onChange={() => setExclus((s) => { const n = new Set(s); if (!n.delete(l.cle)) n.add(l.cle); return n; })} />}
-            <strong>{x.nom}</strong><span>{l.canal === 'sms' ? `SMS, ${compterSms(t).sms} facturé(s)` : `Mail${l.candidats.length > 1 ? `, ${l.candidats.length} personnes` : ''}`}</span>
+            <strong>{x.nom}</strong><span>{l.canal === 'sms' ? `${compterSms(t).sms} SMS facturé${compterSms(t).sms > 1 ? "s" : ""}` : `Mail${l.candidats.length > 1 ? `, ${l.candidats.length} personnes` : ''}`}</span>
             {e === 'ok' ? <Etiquette ton="vert" icone="ok">{o.test && connecte ? 'Envoi simulé' : 'Envoyé'}</Etiquette> : e ? <Etiquette ton="rouge" icone="alerte">{e}</Etiquette> : x.blocages.length ? <Etiquette ton="gris" icone="non">{x.blocages[0]}</Etiquette>
               : !connecte && <span className="rangee"><a className="bouton" href={l.canal === 'sms' ? lienSms(x.adresse, t) : lienMail(x.adresse, x.objet, t)}>Ouvrir</a><button onClick={() => un({ l, x })}>Envoyé</button></span>}</div>
           <p className="texte-message">{t}</p></li>); })}</ul>
