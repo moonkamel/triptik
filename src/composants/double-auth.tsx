@@ -10,7 +10,7 @@ export function DoubleAuth({ fini }: { fini: () => void | Promise<void> }) {
     const { data } = await sb.auth.mfa.listFactors();
     if (data?.totp.length) return setFacteur(data.totp[0].id);
     for (const f of data?.all ?? []) if (f.status === 'unverified') await sb.auth.mfa.unenroll({ factorId: f.id });
-    const r = await sb.auth.mfa.enroll({ factorType: 'totp', issuer: 'Triptik Recrutement' });
+    const r = await sb.auth.mfa.enroll({ factorType: 'totp', issuer: 'Triptik' });
     if (r.error) return setErreur('Impossible de préparer la double authentification. Rechargez la page.');
     setQr(await QRCode.toDataURL(r.data.totp.uri, { margin: 1, width: 400 })); setSecret(r.data.totp.secret); setFacteur(r.data.id);
   })(); }, []);

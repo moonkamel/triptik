@@ -1,8 +1,8 @@
 // Contrastes et accessibilité (axe), taille des textes, parcours entier au clavier.
 import { readFileSync } from 'node:fs';
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { analyser, associer, lireCsv, preparerEnvoi } from '../../src/lib/import';
+import { verifier } from './outils';
 import { code, connecter, creerComptes, email, MDP, sql, vider } from '../aide';
 
 let p: Page;
@@ -17,12 +17,7 @@ test.beforeAll(async ({ browser }) => {
   const e = await sql('select candidat_id, version from public.evaluations'); await t.rpc('placer', { p_candidat: e[0].candidat_id, p_version: e[0].version, p_decision: 'a11', p_motif: null }); await t.rpc('valider_comite', { p_session: s.id });
   p = await (await browser.newContext()).newPage(); await p.goto('/connexion');
 });
-async function controler(nom: string) {
-  const r = await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
-  expect(r.violations.map((v) => `${nom} : ${v.id} : ${v.nodes.slice(0, 3).map((n) => `${n.target} ${n.any[0]?.message ?? ''}`).join(' | ')}`)).toEqual([]);
-  const petits = await p.locator('body *').evaluateAll((l) => [...new Set(l.filter((x) => [...x.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()) && x.getClientRects().length && !x.closest('.contacts') && parseFloat(getComputedStyle(x).fontSize) < 16).map((x) => `${x.tagName}.${x.className} ${getComputedStyle(x).fontSize}`))]);
-  expect(petits, `${nom} : textes de moins de 16 px`).toEqual([]);
-}
+const controler = (nom: string) => verifier(p, nom);
 test('connexion au clavier', async () => {
   await controler('connexion'); await p.getByLabel('Mail').focus(); await p.keyboard.type(email('tarik')); await p.keyboard.press('Tab'); await p.keyboard.type(MDP); await p.keyboard.press('Enter');
   await expect(p.getByLabel('Code à 6 chiffres')).toBeFocused(); await controler('code'); await p.keyboard.type(code('tarik')); await p.keyboard.press('Enter'); await expect(p.locator('table.contacts')).toBeVisible({ timeout: 15000 });

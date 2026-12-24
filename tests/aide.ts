@@ -24,7 +24,7 @@ export async function sql<T extends pg.QueryResultRow = pg.QueryResultRow>(q: st
 }
 /** Vide les données de la session de test et remet les réglages de départ. */
 export async function vider() {
-  await sql(`delete from public.candidats; delete from public.prescripteurs; delete from public.journal; delete from public.correspondances;
+  await sql(`delete from public.suivi_dossiers; delete from public.candidats; delete from public.prescripteurs; delete from public.journal; delete from public.correspondances;
     update public.sessions set telephone_equipe = '+33199000000', mode_envoi = 'manuel', whatsapp = false, sms_economique = false, bilan = null, purgee_le = null, active = true where nom = 'Session 4';
     update public.creneaux set places = 8; update public.environnement set type = 'test', decalage = '0';`);
 }

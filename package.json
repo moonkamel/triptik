@@ -14,6 +14,7 @@
     "test:base": "vitest run tests/base --no-file-parallelism",
     "comptes-test": "node --no-warnings scripts/comptes-test.mts",
     "test:sauvegarde": "SAUVEGARDE=1 vitest run tests/base/sauvegarde.manuel.ts",
+    "verifier-officiel": "node --no-warnings scripts/verifier-officiel.mts",
     "test:navigateur": "playwright test --trace off"
   },
   "dependencies": {
@@ -22,6 +23,7 @@
     "@supabase/supabase-js": "^2.121.0",
     "next": "^16.5.3",
     "papaparse": "^5.7.2",
+    "pdf-lib": "^1.17.1",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -5,7 +5,7 @@ const TRACES: Record<string, string> = {
   appel: 'M6 3h3l2 5-2.5 1.5a11 11 0 0 0 5 5L15 12l5 2v3a3 3 0 0 1-3 3A14 14 0 0 1 3 6a3 3 0 0 1 3-3z',
   sms: 'M4 5h16v11H9l-5 4z', mail: 'M3 6h18v12H3zM3 7l9 6 9-6', whatsapp: 'M4 20l1.5-4A8 8 0 1 1 9 19.3z', autre: 'M12 8v5M12 16v.5M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
   ok: 'M5 12.5l4.5 4.5L19 7', non: 'M6 6l12 12M18 6L6 18', attente: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', retour: 'M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10h-2',
-  alerte: 'M12 4l9 16H3zM12 10v4M12 17v.5', rien: 'M7 12h10', loupe: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5', copie: 'M8 8h12v12H8zM4 16V4h12', fichier: 'M12 16V5M7 10l5-5 5 5M4 19h16',
+  alerte: 'M12 4l9 16H3zM12 10v4M12 17v.5', rien: 'M7 12h10', loupe: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5', copie: 'M8 8h12v12H8zM4 16V4h12', document: 'M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h7', fichier: 'M12 16V5M7 10l5-5 5 5M4 19h16',
   personne: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21a8 8 0 0 1 16 0', calendrier: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
 };
 export function Icone({ nom, taille = 16 }: { nom: string; taille?: number }) {

@@ -96,3 +96,21 @@ Le script refuse une base qui n'est pas vide. Si les codes de téléphone sont r
 ## 7. Envoi connecté, plus tard
 
 Le mode manuel suffit pour démarrer. Pour l'envoi connecté : choisir le prestataire, obtenir par écrit la confirmation de l'hébergement dans l'Union européenne, écrire un fichier voisin de `src/lib/messagerie/simulateur.ts`, le déclarer dans `index.ts`, puis changer `MESSAGERIE_FOURNISSEUR`. Tant que ce n'est pas fait, la version réelle refuse le mode connecté. Un vrai prestataire est aussi refusé en environnement de test.
+
+## 8. Suivi social : avant d'y mettre une vraie personne
+
+Le suivi est construit et testé avec des données fictives. Avec de vraies personnes, il touche à des situations sensibles : ressources, logement, séjour. À faire d'abord :
+
+- [ ] Faire valider le suivi par la personne chargée de la protection des données. Elle dira si une **analyse d'impact** (AIPD) est nécessaire : c'est probable pour un accompagnement social.
+- [ ] Compléter le courrier « Information sur vos données » avec le contact protection des données, puis le remettre à chaque personne avant d'ouvrir son dossier.
+- [ ] Garder la santé hors de l'outil. Les données de santé d'un suivi social demandent un hébergeur certifié (HDS), et rien ne prouve que Supabase et Vercel le soient pour cet usage. La MDPH et l'aide médicale de l'État sont donc de simples guides : la base refuse de les rattacher à quelqu'un.
+- [ ] Vérifier si l'association est habilitée **Aidants Connect**. Sans habilitation, la personne se connecte elle-même, à côté de Justine.
+- [ ] Vérifier que l'offre Vercel laisse le site joindre `www.formulaires.service-public.gouv.fr`, d'où viennent les CERFA.
+
+À savoir :
+
+- Les dossiers se gardent au plus 2 ans après le dernier contact. L'outil le rappelle, mais c'est Justine qui supprime.
+- La suppression de fin de session du recrutement **ne supprime pas** les dossiers de suivi.
+- Un administrateur gère les comptes. Il pourrait donc se donner le rôle « accompagnement » et lire les dossiers : ce changement resterait visible dans le journal. La personne qui a accès au projet Supabase peut aussi tout lire. Limiter ces accès.
+- Les copies de sauvegarde contiennent aussi les dossiers de suivi.
+- Tous les trois mois : bouton « Vérifier les versions » dans Documents, et `npm run verifier-officiel` pour les fiches et contacts.

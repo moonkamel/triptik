@@ -1,23 +1,13 @@
 import { execSync } from 'node:child_process';
 import { createHmac } from 'node:crypto';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { code, connecter, creerComptes, email, MDP, sql, vider, type Nom } from '../aide';
+import { code, connecter, creerComptes, email, MDP, sql, vider } from '../aide';
+import { entrer } from './outils';
 
 test.describe.configure({ mode: 'serial' });
 const INTERDITS = ['document-secret', 'Inventée', 'Réfugié', 'Protection subsidiaire', 'protection temporaire', 'Roumaine', 'rythréenne', 'Afghane', 'Guinéenne', 'RSA', 'Mineur', "Demandeur d'asile", '12/03/2024', 'Apprendre le français pour travailler', 'Carte en cours', '14/06/2010'];
 const capture = (p: Page, n: string) => p.screenshot({ path: `captures/${n}.png`, animations: 'disabled' });
 
-async function entrer(b: Browser, n: Nom): Promise<Page> {
-  const p = await (await b.newContext({ permissions: ['clipboard-write', 'clipboard-read'] })).newPage();
-  p.on('pageerror', (e) => { throw e; });
-  await p.goto('/');
-  await expect(p).toHaveURL(/connexion/);
-  await p.getByLabel('Mail').fill(email(n)); await p.getByLabel('Mot de passe', { exact: true }).fill(MDP);
-  await p.getByRole('button', { name: 'Continuer' }).click();
-  await p.getByLabel('Code à 6 chiffres').fill(code(n)); await p.getByRole('button', { name: 'Valider' }).click();
-  await expect(p.getByRole('navigation', { name: 'Menu principal' })).toBeVisible({ timeout: 15000 });
-  return p;
-}
 /** Vérification n° 4 : chaque candidat actif est dans un seul compteur. */
 async function somme(p: Page) {
   await expect.poll(async () => {

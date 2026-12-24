@@ -43,10 +43,13 @@ function Entete() {
   const o = useOutil(), ici = usePathname(), route = useRouter();
   const sf = [...o.salesforce.values()].filter((l) => !l.fait_le).length;
   const an = [...o.annonces.values()].filter((a) => a.candidat === 'a_envoyer' || a.candidat === 'a_relancer' || a.prescripteur === 'a_envoyer').length;
-  const liens: [string, string, number?][] = o.gere
-    ? [['/', 'Tableau de bord'], ['/appel', 'Appels'], ['/prescripteurs', 'Prescripteurs'], ['/evaluations', 'Évaluations'], ['/comite', 'Comité'], ['/resultats', 'Résultats', an], ['/salesforce', 'Salesforce', sf], ['/bilan', 'Bilan'], ...(o.admin ? [['/reglages', 'Réglages'] as [string, string]] : [])]
+  const suivi = ici.startsWith('/suivi'), justine = o.moi.role === 'accompagnement';
+  const liens: [string, string, number?][] = suivi && justine
+    ? [['/suivi', 'Ma journée'], ['/suivi/personnes', 'Personnes'], ['/suivi/demarches', 'Démarches'], ['/suivi/documents', 'Documents'], ['/suivi/annuaire', 'Portails et contacts']]
+    : o.gere
+    ? [['/', 'Tableau de bord'], ['/appel', 'Appels'], ['/prescripteurs', 'Prescripteurs'], ['/evaluations', 'Évaluations'], ['/comite', 'Comité'], ['/resultats', 'Résultats', an], ['/salesforce', 'Salesforce', sf], ['/bilan', 'Bilan'], ...(o.admin ? [['/suivi', 'Suivi'], ['/reglages', 'Réglages']] as [string, string][] : [])]
     : [['/evaluations', 'Évaluations'], ['/comite', 'Comité']];
-  const permis = liens.some(([h]) => h === ici) || (o.gere && ici === '/import');
+  const permis = liens.some(([h]) => h === ici) || (o.gere && ici === '/import') || (justine && suivi);
   useEffect(() => { if (!permis) route.replace(o.gere ? '/' : '/evaluations'); }, [permis, o.gere, route]);
   const auj = jourParis(o.maintenant), aPurger = o.sessions.find((s) => !s.purgee_le && plusJours(s.date_fin, s.delais.purge_apres) <= auj);
   const avancer = async (n: number) => { const { error } = await sb.rpc('regler_horloge', { p_jours: n }); if (error) o.dire(texteErreur(error.message), { erreur: true }); else await o.recharger(); };
@@ -56,8 +59,9 @@ function Entete() {
       {o.test && <div className="bandeau test"><strong>Version de test, données fictives.</strong> <span>Nous sommes le {dateLongue(auj)}.</span>
         <button onClick={() => avancer(o.decalage + 1)}>Avancer d&apos;un jour</button><label>Aller au <input type="date" value={auj} onChange={(e) => { if (e.target.value > '2026') void avancer(Math.round((Date.parse(e.target.value) - Date.parse(jourParis(new Date()))) / 864e5)); }} /></label>{o.decalage !== 0 && <button onClick={() => avancer(0)}>Revenir à aujourd&apos;hui</button>}</div>}
       {aPurger && o.gere && <div className="bandeau orange" role="alert">La {aPurger.nom.toLowerCase()} est terminée : ses données personnelles sont à supprimer.{o.admin ? <Link href="/reglages#donnees">Ouvrir</Link> : ' Prévenez Tarik.'}</div>}
-      <header className="entete"><span className="marque">Triptik Recrutement<i aria-hidden="true" /></span>
-        <nav aria-label="Menu principal">{liens.map(([h, n, nb]) => <Link key={h} href={h} aria-current={ici === h ? 'page' : undefined}>{n}{nb ? <b aria-label={`${nb} à faire`}>{nb}</b> : null}</Link>)}</nav>
+      <header className="entete"><span className="marque">Triptik<i aria-hidden="true" /></span>
+        {justine && <nav className="espaces" aria-label="Espaces"><Link href="/" aria-current={suivi ? undefined : 'true'}>Recrutement</Link><Link href="/suivi" aria-current={suivi ? 'true' : undefined}>Suivi social</Link></nav>}
+        <nav aria-label="Menu principal">{liens.map(([h, n, nb]) => <Link key={h} href={h} aria-current={ici === h || (h === '/suivi/personnes' && ici === '/suivi/dossier') ? 'page' : undefined}>{n}{nb ? <b aria-label={`${nb} à faire`}>{nb}</b> : null}</Link>)}</nav>
         <span className="moi">{o.moi.prenom}<button className="discret" onClick={() => void deconnecter()}>Se déconnecter</button></span></header>
     </>
   );

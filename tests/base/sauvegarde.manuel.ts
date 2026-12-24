@@ -20,6 +20,9 @@ test('sauvegarder, repartir de zéro, restaurer', async () => {
   expect(r.error).toBeNull();
   const c = (await sql('select id, version from public.candidats limit 1'))[0];
   expect((await j.rpc('agir', { p_candidat: c.id, p_version: c.version, p_action: 'appel', p: { resultat: 'ne_repond_pas' }, p_cle: crypto.randomUUID() })).error).toBeNull();
+  const g = (await j.from('suivi_groupes').select('id').limit(1)).data![0].id, d = crypto.randomUUID();
+  expect((await j.from('suivi_dossiers').insert({ id: d, groupe_id: g, prenom: 'Awa', nom: 'Fictive', informe_le: '2026-12-01' })).error).toBeNull();
+  expect((await j.from('suivi_evenements').insert({ id: crypto.randomUUID(), dossier_id: d, type: 'note', quand: '2026-12-02T10:00:00Z', texte: 'fictif' })).error).toBeNull();
   const avant = await empreintes();
   execSync(`scripts/sauvegarde.sh ${f}`, { env });
   expect(readFileSync(f).subarray(0, 8).toString()).toBe('Salted__'); expect(readFileSync(f).includes('Tesfay')).toBe(false);
@@ -29,6 +32,7 @@ test('sauvegarder, repartir de zéro, restaurer', async () => {
   console.log(execSync(`scripts/restaurer.sh ${f}`, { env }).toString().trim());
   expect(await empreintes()).toEqual(avant);
   const j2 = await connecter('justine'); expect((await j2.from('candidats').select('id')).data!.length).toBeGreaterThan(30);
+  expect((await j2.from('suivi_evenements').select('texte')).data).toEqual([{ texte: 'fictif' }]);
   const c2 = (await sql('select version from public.candidats where id = $1', [c.id]))[0]; expect((await j2.rpc('agir', { p_candidat: c.id, p_version: c2.version, p_action: 'note', p: { note: 'après restauration' }, p_cle: crypto.randomUUID() })).error).toBeNull();
   rmSync(f);
 }, 110000);
