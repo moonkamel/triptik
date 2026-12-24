@@ -4,7 +4,10 @@ Deux environnements séparés : **test** (données fictives) et **réel**. Chacu
 
 ## 1. Avant de commencer
 
-- [ ] Créer une organisation Supabase dédiée. Les deux places gratuites de l'organisation actuelle sont prises.
+- [ ] Trouver une place pour le projet Supabase de test. Supabase offre deux projets gratuits **par personne**, toutes organisations confondues, et Tarik en a déjà deux actifs. Créer une autre organisation avec le même compte ne suffit donc pas. Trois solutions :
+  - une autre personne de l'association crée l'organisation et le projet, puis invite Tarik avec le rôle **Developer**, pas Owner ni Administrator, qui comptent dans sa limite ;
+  - mettre en pause un des deux projets actuels, qui ne fonctionnera plus pendant ce temps ;
+  - passer une organisation dédiée en Pro, payant, qui pourra aussi accueillir la version réelle.
 - [ ] Pour le réel, choisir Supabase **Pro** : sauvegarde quotidienne, pas de mise en pause, déconnexion d'inactivité appliquée aussi par le serveur.
 - [ ] Pour le réel, vérifier l'offre Vercel : Hobby est réservé à un usage personnel et non commercial. Prévoir Pro, ou un autre hébergement européen.
 - [ ] Faire valider le traitement par la personne chargée de la protection des données : durée de conservation, information des candidats, contrats de sous-traitance avec Supabase et Vercel.
