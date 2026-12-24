@@ -52,6 +52,7 @@ npx supabase db push
 | `SUPABASE_SECRET_KEY` | Supabase, API Keys, « secret » | **oui** |
 | `MESSAGERIE_SECRET` | une longue suite au hasard, à inventer | **oui** |
 | `MESSAGERIE_FOURNISSEUR` | `simulateur` | non |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `AGENDA_CLE` | facultatif, voir [Google Agenda](google-agenda.md) | les deux dernières : **oui** |
 
 4. Déployer.
 

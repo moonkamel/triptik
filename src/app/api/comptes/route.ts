@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { delier } from '@/lib/agenda/synchro';
 import { exiger, maitre, refus } from '@/lib/serveur';
 
 const Demande = z.discriminatedUnion('action', [
@@ -48,6 +49,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
   if (d.id === qui.id) return refus('PROPRE_COMPTE');
+  // Un compte coupé ou qui change de rôle ne garde pas de rendez-vous dans son agenda Google.
+  const { data: avant } = await m.from('profils').select('role').eq('id', d.id).single();
+  if (!d.actif || avant?.role !== d.role) await delier(d.id);
   await m.from('profils').update({ role: d.role, actif: d.actif }).eq('id', d.id);
   await m.auth.admin.updateUserById(d.id, { ban_duration: d.actif ? 'none' : '876000h' });
   await noter(d.actif ? 'Compte modifié' : 'Compte désactivé', cible.prenom);

@@ -2,7 +2,7 @@
 
 Deux espaces : **Recrutement**, de l'import Tally au message de rentrée, et **Suivi social**, pour accompagner les personnes intégrées et celles des sessions précédentes.
 
-- [Guide du recrutement](docs/guide-justine.pdf) · [Guide du suivi social](docs/guide-suivi.pdf) · [Mise en ligne](docs/mise-en-ligne.md) · données fictives : `exemple-tally.csv`
+- [Guide du recrutement](docs/guide-justine.pdf) · [Guide du suivi social](docs/guide-suivi.pdf) · [Mise en ligne](docs/mise-en-ligne.md) · [Google Agenda](docs/google-agenda.md) · données fictives : `exemple-tally.csv`
 
 ## Lancer en local (Docker et Node 22)
 
@@ -42,5 +42,6 @@ npm run dev
 - `src/lib/messagerie` : l'interface des prestataires d'envoi.
 - `src/app/interface.css` : menu, barre, thème clair et sombre (il suit l'ordinateur).
 - `src/lib/social/phrase.ts` : la compréhension des phrases de la barre, dans le navigateur, sans service extérieur.
+- `src/lib/agenda` : lien avec Google Agenda. `accorder.ts` décide, sans réseau. `tests/google-simule.ts` remplace Google pendant les tests : mettre `GOOGLE_SIMULE=http://127.0.0.1:4010` et des valeurs fictives dans `.env.local`.
 - `src/lib/social` : catalogue des démarches et des contacts, préremplissage des CERFA, courriers, tâches du jour.
 - Suivi social : seul le rôle « accompagnement » lit les dossiers, et la base l'impose. L'administrateur n'a que des nombres.

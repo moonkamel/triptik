@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
+import { AvisAgenda, BoutonAgenda, useAgenda } from '@/composants/agenda';
 import { Barre } from '@/composants/barre';
 import { Icone } from '@/composants/base';
 import { FournisseurOutil, texteErreur, useOutil } from '@/composants/outil';
@@ -48,6 +49,7 @@ type Lien = [string, string, string, string, number?];
 const SUIVI: Lien[] = [['/suivi', 'Ma journée', 'Journée', 'journee'], ['/suivi/semaine', 'Ma semaine', 'Semaine', 'calendrier'], ['/suivi/personnes', 'Personnes', 'Personnes', 'groupe'], ['/suivi/demarches', 'Démarches', 'Démarches', 'dossiers'], ['/suivi/documents', 'Documents', 'Documents', 'document'], ['/suivi/annuaire', 'Portails et contacts', 'Contacts', 'annuaire']];
 function Coque({ alerte, children }: { alerte: ReactNode; children: ReactNode }) {
   const o = useOutil(), ici = usePathname(), route = useRouter(), [plus, setPlus] = useState(false);
+  const agenda = useAgenda();
   const sf = [...o.salesforce.values()].filter((l) => !l.fait_le).length;
   const an = [...o.annonces.values()].filter((a) => a.candidat === 'a_envoyer' || a.candidat === 'a_relancer' || a.prescripteur === 'a_envoyer').length;
   const suivi = ici.startsWith('/suivi'), justine = o.moi.role === 'accompagnement';
@@ -67,9 +69,10 @@ function Coque({ alerte, children }: { alerte: ReactNode; children: ReactNode })
         {justine && <nav className="espaces" aria-label="Espaces"><Link href="/" aria-current={suivi ? undefined : 'true'}>Recrutement</Link><Link href="/suivi" aria-current={suivi ? 'true' : undefined}>Suivi social</Link></nav>}
         <nav className="menu" aria-label="Menu principal">{liens.map(([h, n, court, ic, nb]) => <Link key={h} href={h} aria-current={ici === h || (h === '/suivi/personnes' && ici === '/suivi/dossier') ? 'page' : undefined}><Icone nom={ic} taille={20} /><span className="long">{n}</span><span className="court">{court}</span>{nb ? <b aria-label={`${nb} à faire`}>{nb}</b> : null}</Link>)}
           <button className="plus" aria-expanded={plus} onClick={() => setPlus(!plus)}><Icone nom={plus ? 'non' : 'plus'} taille={20} />{plus ? 'Fermer' : 'Plus'}</button></nav>
-        <span className="moi">{o.moi.prenom}<button className="discret" onClick={() => void deconnecter()}><Icone nom="sortie" /> Se déconnecter</button></span></header>
+        <span className="moi">{o.moi.prenom}<BoutonAgenda a={agenda} /><button className="discret" onClick={() => void deconnecter()}><Icone nom="sortie" /> Se déconnecter</button></span></header>
       <div className="page">
         {alerte}
+        <AvisAgenda a={agenda} />
         {o.test && <div className="bandeau test"><strong>Version de test, données fictives.</strong> <span>Nous sommes le {dateLongue(auj)}.</span>
           <button onClick={() => avancer(o.decalage + 1)}>Avancer d&apos;un jour</button><label>Aller au <input type="date" value={auj} onChange={(e) => { if (e.target.value > '2026') void avancer(Math.round((Date.parse(e.target.value) - Date.parse(jourParis(new Date()))) / 864e5)); }} /></label>{o.decalage !== 0 && <button onClick={() => avancer(0)}>Revenir à aujourd&apos;hui</button>}</div>}
         {aPurger && o.gere && <div className="bandeau orange" role="alert">La {aPurger.nom.toLowerCase()} est terminée : ses données personnelles sont à supprimer.{o.admin ? <Link href="/reglages#donnees">Ouvrir</Link> : ' Prévenez Tarik.'}</div>}

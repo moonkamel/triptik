@@ -49,3 +49,6 @@ h1:focus, h2:focus { outline: 0; }
 /* Ce qui s'imprime : seulement le document préparé. */
 .papier { display: none; }
 @media print { @page courrier { size: A4 portrait; margin: 20mm; } html, body { background: #fff; color: #000; } body:has(> .papier) > :not(.papier), .suivi > :not(.papier) { display: none !important; } .papier { display: block; page: courrier; white-space: pre-wrap; font-size: 12pt; } .papier ul { list-style: disc; padding-left: 1.2rem; white-space: normal; } .papier-route { white-space: normal; font-size: 13pt; line-height: 1.45; } .papier-route h1 { font-size: 22pt; } .papier-route h2 { font-size: 15pt; } .papier-route section { break-inside: avoid; } .route-rdv { border: 2px solid #000; border-radius: 10px; padding: 2mm 5mm; margin: 4mm 0; } }
+/* Nouvelles de Google Agenda */
+.bandeau.agenda strong { display: inline; } .bandeau.agenda { background: var(--bleu-f); color: var(--bleu); padding-block: 6px; } .bandeau.agenda button { min-height: 34px; } .moi button svg:last-of-type { flex: none; }
+@media print { .bandeau.agenda { display: none; } }

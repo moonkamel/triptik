@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
-const PUBLIQUES = ['/connexion', '/invitation', '/api/messagerie'];
+const PUBLIQUES = ['/connexion', '/invitation', '/api/messagerie', '/api/agenda/retour'];
 
 export async function proxy(req: NextRequest) {
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL!, nonce = btoa(crypto.randomUUID()), dev = process.env.NODE_ENV === 'development';

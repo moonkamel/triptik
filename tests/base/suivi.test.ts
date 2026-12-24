@@ -43,6 +43,17 @@ describe('qui lit et écrit', () => {
   });
 });
 
+describe('lien avec Google', () => {
+  it.each(['google_agendas', 'google_evenements'])('%s : aucun compte n’y accède, même le sien', async (t) => {
+    const u = (await justine.auth.getUser()).data.user!.id;
+    await sql("insert into public.google_agendas (profil_id, jeton) values ($1, 'chiffre-fictif') on conflict do nothing", [u]);
+    for (const c of [justine, tarik, helene, aal1, anonyme]) {
+      const l = await c.from(t).select('*'); expect(l.error?.code).toBe('42501');
+      expect((await c.from(t).delete().eq('profil_id', u)).error).not.toBeNull(); expect((await c.from(t).insert({ profil_id: u })).error).not.toBeNull();
+    }
+  });
+});
+
 describe('ce qui est refusé', () => {
   const evt = (texte: string) => justine.from('suivi_evenements').insert({ id: cle(), dossier_id: dossier, type: 'note', quand: '2027-01-05T10:00:00Z', texte });
   it.each(['n° 2 85 05 59 512 123 45', '285055951212345', 'Sécu:1850559512123'])('numéro de sécurité sociale : %s', async (t) => expect((await evt(t)).error?.code).toBe('23514'));
