@@ -41,6 +41,7 @@
     "@types/react-dom": "^19.3.0",
     "otpauth": "^9.6.0",
     "pg": "^8.23.1",
+    "sharp": "0.35.6",
     "supabase": "^3.8.0",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
