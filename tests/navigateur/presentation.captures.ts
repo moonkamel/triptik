@@ -50,7 +50,18 @@ test('captures de la présentation', async ({ browser }) => {
   await va(`/suivi/dossier#${id.Awa}`); await j.locator('.demarche', { hasText: 'Demande de logement social' }).locator('.demarche-tete').click(); await expect(bouton('Bloquée')).toBeVisible(); await j.getByRole('heading', { name: 'Démarches', exact: true }).evaluate((x) => scrollTo(0, x.getBoundingClientRect().top + scrollY - 45));
   await photo(j, 'etapes', [j.getByText('Créer la demande en ligne ou au guichet'), bouton("Avis d'imposition"), bouton('Demande déposée'), bouton('Bloquée')], [[-52, 0], [0, 0], [0, 0], [0, 0]]);
   await bouton(/Guide, formulaires/).click(); await expect(b).toContainText('Contacts'); await photo(j, 'guide', [b.getByText('Faire la démarche en ligne'), bouton('Préremplir', b), b.getByText('Contacts', { exact: true })], [[-12, 6], [0, 0], [-12, 6]]);
-  await bouton('Préremplir', b).click(); const f = j.locator('dialog[open]').last(); await f.getByLabel('Date de naissance').fill('1990-01-02'); await f.getByLabel('Rue').fill('rue Introuvable'); await f.getByLabel('Code postal').fill('59100'); await photo(j, 'cerfa', [f.getByText(/Ces informations restent/), f.getByLabel('Date de naissance'), bouton('Télécharger le PDF', f)], [[-30, 0], [0, 0], [0, 0]]);
+
+  await dem('Bilal', 'rsa', 'RSA', 'deposee', '2027-04-02', '2027-03-02'); await dem('Emil', 'compte-bancaire', 'Droit au compte bancaire', 'a_preparer', '2027-03-15', null, JSON.stringify(Array.from({ length: 9 }, (_, i) => `p${i}`))); await dem('Farah', 'domiciliation', 'Domiciliation', 'a_preparer', '2027-03-18', null); await dem('Goran', 'visale', 'Garantie Visale', 'bloquee', null, null);
+  await sql("update public.suivi_demarches set note = 'Attend une réponse du propriétaire' where code = 'visale'");
+  await va('/suivi/demandes'); const carte = (q: string, d: string) => j.locator('.demande', { hasText: q }).filter({ hasText: d }), zone = (n: string) => j.getByRole('region', { name: n }).getByRole('heading'); await expect(carte('Awa', 'Complémentaire')).toBeVisible();
+  await photo(j, 'demandes', [zone('À préparer'), zone('Prêtes à envoyer'), zone('Envoyées'), zone('Bloquées'), bouton('Nouvelle demande')], Array(5).fill([4, 2]));
+  const haut = (l: Locator, m = 45) => l.evaluate((x, y) => scrollTo(0, x.getBoundingClientRect().top + scrollY - y), m), titre = (n: string | RegExp) => j.getByRole('heading', { name: n });
+  await carte('Awa', 'Complémentaire').click(); await j.getByLabel('Civilité').selectOption('F'); for (const [n, v] of [['Date de naissance', '1990-01-02'], ['Ville de naissance', 'Ville Inventée'], ['Pays de naissance', 'Pays Fictif'], ['Nationalité', 'Fictive'], ['Rue', 'rue Introuvable'], ['Code postal', '59100'], ['Commune', 'Roubaix']]) await j.getByLabel(n, { exact: true }).fill(v); await j.getByLabel('Numéro', { exact: true }).fill('12');
+  await j.evaluate(() => { (document.activeElement as HTMLElement)?.blur(); scrollTo(0, 0); }); await photo(j, 'demande', [j.getByLabel('Civilité'), j.getByText(/Ces informations restent/), titre('Envoyer')], [[0, 0], [-30, 0], [-8, 4]]);
+  await haut(titre(/Papiers/)); await photo(j, 'demande-documents', [bouton("Avis d'impôt"), bouton('Demander les papiers manquants'), bouton('Préremplir'), bouton('Relire'), bouton(/Tout imprimer/)]);
+  await bouton('Tout est réuni').click(); await expect(j.locator('.tete-dossier')).toContainText('Prête à envoyer'); await j.getByLabel('Comment').selectOption('par courrier'); await j.getByLabel('Référence du dossier').fill('AB-12'); await haut(titre('Par courrier ou au guichet'), 60);
+  await photo(j, 'demande-envoyer', [titre('Par courrier ou au guichet'), bouton('Préparer le mail'), j.getByLabel('Me le rappeler le'), bouton('Demande envoyée')], [[-8, 4], [0, 0], [0, 0], [0, 0]]);
+  await va('/suivi/demandes'); await carte('Dalia', 'Complémentaire').click(); await expect(bouton('Accordée')).toBeVisible(); await bouton('Refusée').click(); await j.evaluate(() => scrollTo(0, 0)); await photo(j, 'demande-reponse', [bouton('Accordée'), bouton('Refusée'), bouton('Il manque un papier'), j.getByLabel(/Date limite du recours/), bouton('Préparer une relance')]);
   for (const [n, u] of [['demarches', 'demarches'], ['documents', 'documents'], ['portails', 'annuaire']]) { await va(`/suivi/${u}`); await j.waitForTimeout(500); await photo(j, n); }
 
   await va('/suivi/semaine'); await bouton(/^Google Agenda/).click(); await expect(b).toContainText('Relier mon agenda'); await photo(j, 'google', [bouton('Relier mon agenda', b)]);
@@ -63,6 +74,6 @@ test('captures de la présentation', async ({ browser }) => {
 
   await sql("update public.environnement set decalage = make_interval(days => (date '2027-03-10' - (now() at time zone 'Europe/Paris')::date))");
   const m = await (await browser.newContext({ storageState: await j.context().storageState(), viewport: { width: 390, height: 780 }, deviceScaleFactor: 2 })).newPage();
-  for (const [n, u] of [['tel-journee', '/suivi'], ['tel-semaine', '/suivi/semaine']]) { await m.goto(u); await expect(m.getByRole('heading', { level: 1 })).toBeVisible(); await m.waitForTimeout(800); await photo(m, n); }
+  for (const [n, u] of [['tel-journee', '/suivi'], ['tel-demandes', '/suivi/demandes']]) { await m.goto(u); await expect(m.getByRole('heading', { level: 1 })).toBeVisible(); await m.waitForTimeout(800); await photo(m, n); }
   writeFileSync('docs/presentation-images/reperes.json', JSON.stringify(reperes, null, 1)); await fermer();
 });
