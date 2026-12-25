@@ -4,10 +4,8 @@ Deux environnements séparés : **test** (données fictives) et **réel**. Chacu
 
 ## 1. Avant de commencer
 
-- [ ] Trouver une place pour le projet Supabase de test. Supabase offre deux projets gratuits **par personne**, toutes organisations confondues, et Tarik en a déjà deux actifs. Créer une autre organisation avec le même compte ne suffit donc pas. Trois solutions :
-  - une autre personne de l'association crée l'organisation et le projet, puis invite Tarik avec le rôle **Developer**, pas Owner ni Administrator, qui comptent dans sa limite ;
-  - mettre en pause un des deux projets actuels, qui ne fonctionnera plus pendant ce temps ;
-  - passer une organisation dédiée en Pro, payant, qui pourra aussi accueillir la version réelle.
+- [x] Version de **test** installée le 25 décembre 2026 : projets « triptik » sur Supabase (Paris) et Vercel. Tables, bandeau de test et variables publiques en place, accès réservé au compte Vercel. Le site ne se met pas à jour tout seul : chaque nouvelle version se lance à la main.
+- [ ] Pour le réel, créer deux autres projets. Supabase limite les projets gratuits actifs par personne : prévoir une organisation payante pour le réel.
 - [ ] Pour le réel, choisir Supabase **Pro** : sauvegarde quotidienne, pas de mise en pause, déconnexion d'inactivité appliquée aussi par le serveur.
 - [ ] Pour le réel, vérifier l'offre Vercel : Hobby est réservé à un usage personnel et non commercial. Prévoir Pro, ou un autre hébergement européen.
 - [ ] Faire valider le traitement par la personne chargée de la protection des données : durée de conservation, information des candidats, contrats de sous-traitance avec Supabase et Vercel.
@@ -53,11 +51,15 @@ npx supabase db push
 | `MESSAGERIE_SECRET` | une longue suite au hasard, à inventer | **oui** |
 | `MESSAGERIE_FOURNISSEUR` | `simulateur` | non |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `AGENDA_CLE` | facultatif, voir [Google Agenda](google-agenda.md) | les deux dernières : **oui** |
-| `DOCUMENTS_CLE` | 32 octets au hasard, avec la commande `openssl rand -base64 32`. Vide : le lien de dépôt est éteint | **oui** |
+| `DOCUMENTS_CLE` | 32 octets au hasard, avec la commande `openssl rand -base64 32`, ou dans l'éditeur SQL de Supabase : `select encode(extensions.gen_random_bytes(32), 'base64');`. Vide : le lien de dépôt est éteint | **oui** |
 
 4. Déployer.
 
 ## 4. Le premier compte
+
+**Sans terminal** : dans Supabase, Authentication > Users > Add user, créer le compte avec un mail et un mot de passe de 12 caractères au moins. Puis, dans l'éditeur SQL, avec le bon mail : `insert into public.profils (id, prenom, role) select id, 'Tarik', 'admin' from auth.users where email = '<mail>';`. La double authentification se configure à la première connexion.
+
+**Ou avec un terminal** :
 
 Créer un fichier `.env.reel` (déjà ignoré par Git) avec les trois variables Supabase, puis :
 
