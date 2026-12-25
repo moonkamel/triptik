@@ -167,4 +167,21 @@ describe('effacement', () => {
     await vider();
   });
 });
+
+describe('test sans code du téléphone', () => {
+  it('allumé sur le test : le mot de passe suffit, les rôles et les inconnus ne changent pas', async () => {
+    await vider(); await sql('update public.environnement set sans_code = true');
+    expect((await aal1.from('profils').select('id')).data).toHaveLength(4);
+    expect((await aal1.from('modeles').select('cle')).data!.length).toBeGreaterThan(0);
+    expect((await (await connecter('helene', false)).from('modeles').select('cle')).data ?? []).toEqual([]);
+    expect((await (await connecter('tarik', false)).from('suivi_dossiers').select('id')).data ?? []).toEqual([]);
+    expect((await anonyme.from('profils').select('id')).data ?? []).toEqual([]);
+    expect((await aal1.from('environnement').update({ sans_code: false }).eq('id', 1)).error).not.toBeNull();
+  });
+  it('impossible sur le réel, et éteint par défaut', async () => {
+    await expect(sql("update public.environnement set type = 'reel', decalage = '0', sans_code = true")).rejects.toThrow(/sans_code_test_seulement/);
+    await vider();
+    expect((await aal1.from('profils').select('id')).data ?? []).toEqual([]);
+  });
+});
 void maitre;

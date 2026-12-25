@@ -69,6 +69,8 @@ node --env-file=.env.reel scripts/premier-admin.mjs Tarik <mail> https://<adress
 
 Ouvrir le lien affiché, configurer le téléphone, choisir un mot de passe. Supprimer ensuite `.env.reel`. Les trois autres comptes se créent dans **Réglages > Comptes**, chacun avec un lien à transmettre en privé.
 
+**Entrer sans code du téléphone, sur le test seulement** : `update public.environnement set sans_code = true;`. Pour remettre le code : `false`. La base refuse ce réglage sur la version réelle.
+
 ## 5. Contrôles après la mise en ligne
 
 - [ ] Le bandeau jaune « Version de test » est visible sur le test, absent sur le réel.

@@ -26,7 +26,10 @@ export async function proxy(req: NextRequest) {
   // Contrôle rapide pour l'affichage. Les vrais droits sont dans la base.
   const { data } = await sb.auth.getClaims();
   const chemin = req.nextUrl.pathname, publique = PUBLIQUES.some((p) => chemin.startsWith(p));
-  if (!publique && data?.claims.aal !== 'aal2') {
+  let entre = publique || data?.claims.aal === 'aal2';
+  // Version de test : la base peut accepter une session sans code du téléphone. C'est elle qui décide.
+  if (!entre && data) entre = !!(await sb.from('profils').select('id').limit(1)).data?.length;
+  if (!entre) {
     if (chemin.startsWith('/api/')) return NextResponse.json({ erreur: 'INTERDIT' }, { status: 401 });
     const cible = req.nextUrl.clone();
     cible.pathname = '/connexion'; cible.search = '';
