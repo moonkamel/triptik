@@ -15,7 +15,7 @@ const simple = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerC
 export default function Personnes() {
   const o = useOutil(), s = useSuivi(), [ordre, setOrdre] = useState<number | null>(null), [q, setQ] = useState(''), [theme, setTheme] = useState<Theme | ''>(''), [clos, setClos] = useState(false), [ajout, setAjout] = useState(false);
   useEffect(() => { const lire = () => setOrdre(Number(location.hash.slice(1)) || null); lire(); addEventListener('hashchange', lire); return () => removeEventListener('hashchange', lire); }, []);
-  const g = s.groupes.find((x) => x.ordre === ordre) ?? null, t = useMemo(() => taches(s.dossiers, s.demarches, s.evenements, o.maintenant), [s, o.maintenant]);
+  const g = s.groupes.find((x) => x.ordre === ordre) ?? null, t = useMemo(() => taches(s.dossiers, s.demarches, s.evenements, o.maintenant, s.documents), [s, o.maintenant]);
   const codes = new Set(DEMARCHES.filter((d) => d.theme === theme).map((d) => d.code));
   const l = s.dossiers.filter((d) => (!g || d.groupe_id === g.id) && (d.statut === 'clos') === clos && (!q || simple(`${d.prenom} ${d.nom} ${d.prenom}`).includes(simple(q))) && (!theme || s.demarches.some((x) => x.dossier_id === d.id && ouverte(x) && codes.has(x.code))));
   const choisir = (n: number | null) => { history.replaceState(null, '', n ? `#${n}` : location.pathname); setOrdre(n); };

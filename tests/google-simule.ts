@@ -7,7 +7,7 @@ export function googleSimule() {
   const fusion = (a: any, b: any): any => { const r = { ...a }; for (const [k, v] of Object.entries(b)) if (v === null) delete r[k]; else r[k] = typeof v === 'object' && !Array.isArray(v) ? fusion(r[k] ?? {}, v) : v; return r; };
   const serveur: Server = createServer((q, r) => { let t = ''; q.on('data', (x) => (t += x)); q.on('end', () => {
     const u = new URL(q.url!, 'http://x'), rep = (c: number, j?: object) => { r.writeHead(c, { 'Content-Type': 'application/json' }); r.end(j ? JSON.stringify(j) : ''); };
-    if (u.pathname === '/accord') { const p = u.searchParams; g.defi = p.get('code_challenge')!; const f = new URL(p.get('redirect_uri')!); f.searchParams.set('state', p.get('state')!); f.searchParams.set(g.refuse ? 'error' : 'code', g.refuse ? 'access_denied' : 'code-fictif'); g.appels.push(`accord ${p.get('scope')} ${p.get('access_type')}`); r.writeHead(302, { Location: f.href }); return r.end(); }
+    if (u.pathname === '/accord') { const p = u.searchParams; g.defi = p.get('code_challenge')!; const f = new URL(p.get('redirect_uri')!); f.searchParams.set('state', p.get('state')!); f.searchParams.set(g.refuse ? 'error' : 'code', g.refuse ? 'access_denied' : 'code-fictif'); g.appels.push(`accord ${p.get('scope')} ${p.get('access_type')}`); setTimeout(() => { r.writeHead(302, { Location: f.href }); r.end(); }, 200); return; /* Comme le vrai : jamais instantané, sinon la page change avant la fin du clic. */ }
     if (g.panne) return rep(503, {});
     const f = new URLSearchParams(t);
     if (u.pathname === '/revoquer') { g.revoques++; return rep(200, {}); }

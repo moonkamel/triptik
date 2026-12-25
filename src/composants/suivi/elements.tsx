@@ -27,7 +27,7 @@ export function TexteLibre({ nom, valeur, changer, lignes = 2, max = 2000, exemp
 }
 export const interdit = (t: string) => !!vigilance(t)?.bloque;
 
-export const telecharger = (b: Uint8Array | ArrayBuffer, nom: string) => { const u = URL.createObjectURL(new Blob([b as BlobPart], { type: 'application/pdf' })), a = document.createElement('a'); a.href = u; a.download = nom; a.click(); setTimeout(() => URL.revokeObjectURL(u), 10000); };
+export const telecharger = (b: Uint8Array | ArrayBuffer, nom: string, type = 'application/pdf') => { const u = URL.createObjectURL(new Blob([b as BlobPart], { type })), a = document.createElement('a'); a.href = u; a.download = nom; a.click(); setTimeout(() => URL.revokeObjectURL(u), 10000); };
 /** Formulaire vierge, pris sur le site officiel. Seul son numéro est transmis. */
 export async function vierge(numero: string): Promise<{ pdf: ArrayBuffer; aJour: boolean }> {
   const r = await fetch('/api/cerfa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ numero }) });

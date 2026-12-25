@@ -53,6 +53,7 @@ npx supabase db push
 | `MESSAGERIE_SECRET` | une longue suite au hasard, à inventer | **oui** |
 | `MESSAGERIE_FOURNISSEUR` | `simulateur` | non |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `AGENDA_CLE` | facultatif, voir [Google Agenda](google-agenda.md) | les deux dernières : **oui** |
+| `DOCUMENTS_CLE` | 32 octets au hasard, avec la commande `openssl rand -base64 32`. Vide : le lien de dépôt est éteint | **oui** |
 
 4. Déployer.
 
@@ -108,10 +109,16 @@ Le suivi est construit et testé avec des données fictives. Avec de vraies pers
 - [ ] Vérifier si l'association est habilitée **Aidants Connect**. Sans habilitation, la personne se connecte elle-même, à côté de Justine.
 - [ ] Vérifier que l'offre Vercel laisse le site joindre `www.formulaires.service-public.gouv.fr`, d'où viennent les CERFA.
 
+- [ ] **Lien de dépôt des papiers.** Le stockage est validé avec Emmaüs Connect. Reste à garder une trace écrite de cet accord, à compléter l'analyse d'impact et à remettre la nouvelle version du courrier « Information sur vos données ».
+- [ ] Garder `DOCUMENTS_CLE` dans un gestionnaire de mots de passe. Sans elle, les papiers reçus sont illisibles. La changer rend illisibles ceux déjà reçus. Utiliser une clé différente pour le test et pour le réel.
+- [ ] Vérifier dans Supabase que l'effacement de nuit tourne : Integrations > Cron, tâche `depot-menage`.
+- [ ] Surveiller la place : une photo pèse souvent moins de 1 Mo, un PDF jusqu'à 4 Mo.
+
 À savoir :
 
 - Les dossiers se gardent au plus 2 ans après le dernier contact. L'outil le rappelle, mais c'est Justine qui supprime.
 - La suppression de fin de session du recrutement **ne supprime pas** les dossiers de suivi.
 - Un administrateur gère les comptes. Il pourrait donc se donner le rôle « accompagnement » et lire les dossiers : ce changement resterait visible dans le journal. La personne qui a accès au projet Supabase peut aussi tout lire. Limiter ces accès.
-- Les copies de sauvegarde contiennent aussi les dossiers de suivi.
+- Les copies de sauvegarde contiennent aussi les dossiers de suivi, et les papiers reçus sous forme chiffrée. Un papier effacé reste dans les copies jusqu'à leur suppression.
+- Les papiers déposés ne passent pas par un antivirus. Les photos sont refaites dans le téléphone, mais un PDF arrive tel quel.
 - Tous les trois mois : bouton « Vérifier les versions » dans Documents, et `npm run verifier-officiel` pour les fiches et contacts.

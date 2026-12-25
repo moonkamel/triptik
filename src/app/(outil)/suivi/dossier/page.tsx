@@ -9,6 +9,7 @@ import { Courrier } from '@/composants/suivi/courrier';
 import { CarteDemarche, NouvelleDemarche } from '@/composants/suivi/demarche';
 import { interdit, nomDe, Pastille, TexteLibre } from '@/composants/suivi/elements';
 import { useSuivi } from '@/composants/suivi/etat';
+import { Papiers } from '@/composants/suivi/papiers';
 import { FeuilleDeRoute } from '@/composants/suivi/feuille';
 import { Preparation } from '@/composants/suivi/preparation';
 import { Reporter } from '@/composants/suivi/prevenir';
@@ -28,7 +29,7 @@ export default function PageDossier() {
 }
 function Fiche({ d }: { d: Dossier }) {
   const o = useOutil(), s = useSuivi(), route = useRouter(), auj = jourParis(o.maintenant), [boite, setBoite] = useState<'demarche' | 'coordonnees' | 'supprimer' | 'feuille' | 'preparer' | null>(null), [report, setReport] = useState<Evenement | null>(null), g = useGestes(), [occupe, setOccupe] = useState(false), [lettre, setLettre] = useState<Lettre | null>(null), [mot, setMot] = useState('');
-  const dem = s.demarches.filter((x) => x.dossier_id === d.id), evts = s.evenements.filter((x) => x.dossier_id === d.id), prevus = evts.filter((e) => e.type === 'rdv' && !e.fait).reverse(), passes = evts.filter((e) => e.type !== 'rdv' || e.fait), t = taches([d], dem, evts, o.maintenant), maj = (x: object, dit?: string) => s.modifier('suivi_dossiers', d, x, dit);
+  const dem = s.demarches.filter((x) => x.dossier_id === d.id), evts = s.evenements.filter((x) => x.dossier_id === d.id), prevus = evts.filter((e) => e.type === 'rdv' && !e.fait).reverse(), passes = evts.filter((e) => e.type !== 'rdv' || e.fait), t = taches([d], dem, evts, o.maintenant, s.documents), maj = (x: object, dit?: string) => s.modifier('suivi_dossiers', d, x, dit);
   const [objectif, setObjectif] = useState(''), autres = dem.filter((x) => !ouverte(x)), suite = prochaine(dem), rdv = prochainRdv(evts, o.maintenant);
   return <main id="contenu" className="suivi dossier">
     <header className="tete-dossier"><Pastille d={d} grande /><div><h1>{nomDe(d)}</h1><p>{s.groupes.find((g) => g.id === d.groupe_id)?.nom} · Dernier contact {ilYa(d.dernier_contact, o.maintenant)}{d.statut === 'clos' && ' · Dossier clos'}</p>
@@ -40,6 +41,7 @@ function Fiche({ d }: { d: Dossier }) {
       <section className="bloc"><div className="titre"><h2>Démarches</h2><button className="principal" onClick={() => setBoite('demarche')}>Ajouter</button></div>
         {dem.some(ouverte) ? <ul className="demarches">{dem.filter(ouverte).map((x) => <CarteDemarche key={x.id} x={x} dossier={d} />)}</ul> : <Vide>Aucune démarche ouverte.</Vide>}
         {autres.length > 0 && <details><summary>{autres.length} démarche{autres.length > 1 ? 's' : ''} terminée{autres.length > 1 ? 's' : ''} ou abandonnée{autres.length > 1 ? 's' : ''}</summary><ul className="demarches">{autres.map((x) => <CarteDemarche key={x.id} x={x} dossier={d} />)}</ul></details>}</section>
+      <Papiers d={d} />
       <section className="bloc"><h2>Courriers</h2><div className="rangee">{LETTRES.map((l) => <button key={l.code} onClick={() => setLettre(l)}>{l.titre}</button>)}</div></section>
     </div><div>
       <section className="bloc"><h2>Objectifs</h2><ul className="cases">{d.objectifs.map((x, i) => <li key={i} className="objectif"><label className="case"><input type="checkbox" checked={x.fait} onChange={() => void maj({ objectifs: d.objectifs.map((y, j) => (j === i ? { ...y, fait: !y.fait } : y)) }, '')} />{x.fait ? <s>{x.texte}</s> : x.texte}</label><button className="discret" aria-label={`Retirer l'objectif ${x.texte}`} onClick={() => void maj({ objectifs: d.objectifs.filter((_, j) => j !== i) })}><Icone nom="non" /></button></li>)}</ul>
@@ -55,7 +57,7 @@ function Fiche({ d }: { d: Dossier }) {
       <h2>Rendez-vous et échanges</h2><ul>{evts.map((e) => <li key={e.id}>{dateChiffres(e.quand)}, {TYPES_EVENEMENT[e.type].toLowerCase()}{e.fait ? '' : ' prévu'}{e.texte ? ` : ${e.texte}` : ''}</li>)}</ul></article>
     {boite === 'feuille' && <FeuilleDeRoute d={d} fermer={() => setBoite(null)} />}{boite === 'preparer' && <Preparation d={d} e={rdv ?? undefined} fermer={() => setBoite(null)} />}{report && <Reporter e={report} d={d} fermer={() => setReport(null)} />}
     {boite === 'demarche' && <NouvelleDemarche dossier={d} fermer={() => setBoite(null)} />}{boite === 'coordonnees' && <Coordonnees d={d} fermer={() => setBoite(null)} />}{lettre && <Courrier key={lettre.code} lettre={lettre} dossier={d} fermer={() => setLettre(null)} />}
-    {boite === 'supprimer' && <Boite titre="Supprimer le dossier" fermer={() => setBoite(null)}><p>Les démarches, rendez-vous et notes de {nomDe(d)} seront effacés. On ne peut pas revenir en arrière.</p><label>Écrivez SUPPRIMER pour confirmer<input value={mot} onChange={(e) => setMot(e.target.value)} /></label><footer><button onClick={() => setBoite(null)}>Annuler</button><button className="danger" disabled={mot !== 'SUPPRIMER'} onClick={async () => { if (await s.supprimer('suivi_dossiers', d.id, 'Dossier supprimé')) route.push('/suivi/personnes'); }}>Supprimer définitivement</button></footer></Boite>}
+    {boite === 'supprimer' && <Boite titre="Supprimer le dossier" fermer={() => setBoite(null)}><p>Les démarches, rendez-vous, notes et papiers reçus de {nomDe(d)} seront effacés. On ne peut pas revenir en arrière.</p><label>Écrivez SUPPRIMER pour confirmer<input value={mot} onChange={(e) => setMot(e.target.value)} /></label><footer><button onClick={() => setBoite(null)}>Annuler</button><button className="danger" disabled={mot !== 'SUPPRIMER'} onClick={async () => { if (await s.supprimer('suivi_dossiers', d.id, 'Dossier supprimé')) route.push('/suivi/personnes'); }}>Supprimer définitivement</button></footer></Boite>}
   </main>;
 }
 function Noter({ d }: { d: Dossier }) {

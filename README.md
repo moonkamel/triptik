@@ -44,4 +44,5 @@ npm run dev
 - `src/lib/social/phrase.ts` : la compréhension des phrases de la barre, dans le navigateur, sans service extérieur.
 - `src/lib/agenda` : lien avec Google Agenda. `accorder.ts` décide, sans réseau. `tests/google-simule.ts` remplace Google pendant les tests : mettre `GOOGLE_SIMULE=http://127.0.0.1:4010` et des valeurs fictives dans `.env.local`.
 - `src/lib/social` : catalogue des démarches et des contacts, courriers, tâches du jour. `demande.ts` range les demandes et choisit leurs documents, `cerfa.ts` préremplit les formulaires (cases ou positions sur la page), `imprimer.ts` réunit lettre et formulaires dans un seul PDF. Tout se passe dans le navigateur.
+- Lien de dépôt : `src/app/depot` est la page de la personne, sans compte. Le jeton est fabriqué dans le navigateur et reste après le « # » ; la base n'a que son empreinte. `src/lib/social/coffre.ts` chiffre chaque papier avec `DOCUMENTS_CLE`. Effacement après 90 jours, par la base, chaque nuit.
 - Suivi social : seul le rôle « accompagnement » lit les dossiers, et la base l'impose. L'administrateur n'a que des nombres.

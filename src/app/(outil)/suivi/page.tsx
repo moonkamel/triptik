@@ -13,7 +13,7 @@ import { ouverte, type Groupe } from '@/lib/social/types';
 
 export default function Journee() {
   const o = useOutil(), s = useSuivi(), auj = jourParis(o.maintenant), [ajout, setAjout] = useState<Groupe | null>(null), [voir, setVoir] = useState(false);
-  const t = useMemo(() => taches(s.dossiers, s.demarches, s.evenements, o.maintenant), [s, o.maintenant]), v = useMemo(() => aVenir(s.dossiers, s.demarches, s.evenements, o.maintenant), [s, o.maintenant]);
+  const t = useMemo(() => taches(s.dossiers, s.demarches, s.evenements, o.maintenant, s.documents), [s, o.maintenant]), v = useMemo(() => aVenir(s.dossiers, s.demarches, s.evenements, o.maintenant), [s, o.maintenant]);
   const actifs = s.dossiers.filter((d) => d.statut === 'actif'), ids = new Set(actifs.map((d) => d.id)), rdv = t.filter((x) => x.ton === 'bleu').length, groupes = s.groupes.slice(0, 3);
   const chiffres: [number, string][] = [[actifs.length, `suivi${actifs.length > 1 ? 's' : ''} en cours`], [t.length, 'à faire'], [rdv, "rendez-vous aujourd'hui"], [s.demarches.filter((x) => ouverte(x) && ids.has(x.dossier_id)).length, 'démarches ouvertes']];
   const nouvelle = () => { const n = Math.max(...s.groupes.map((g) => g.ordre)) + 1; void s.creer('suivi_groupes', [{ id: crypto.randomUUID(), nom: `Session ${n}`, ordre: n, session_id: s.groupes.some((g) => g.session_id === o.session.id) ? null : o.session.id }], `Session ${n} ajoutée`); };

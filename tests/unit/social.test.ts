@@ -1,3 +1,5 @@
+import { messageDepot, nouveauJeton, piecesPossibles, sansDouble } from '@/lib/social/depot';
+import type { Document } from '@/lib/social/types';
 import { describe, expect, it } from 'vitest';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { CERFA, CONTACTS, DEMARCHES, demarche, empreinteConnue, PORTAILS } from '@/lib/social/catalogue';
@@ -92,4 +94,11 @@ describe('demandes', () => {
     expect(composerLettre(LETTRES.find((l) => l.code === 'mail-envoi')!, v)).not.toContain('rue Fictive');
     expect(messagePapiers(d, ['RIB'], 'Camille', '')).not.toMatch(/santé|undefined/);
   });
+});
+describe('lien de dépôt', () => {
+  const x = (id: string, code: string, c: Partial<Demarche> = {}): Demarche => ({ id, dossier_id: 'd', code, titre: code, etat: 'a_preparer', fait: [], echeance: null, deposee_le: null, finie_le: null, note: '', version: 1, cree_le: '2027-01-01', ...c });
+  it('demande les papiers manquants, jamais la santé, le numéro de sécurité sociale ni un timbre', () => { const l = piecesPossibles(DEMARCHES.filter((m) => m.code !== 'mdph' && m.code !== 'ame').map((m) => x(m.code, m.code))); expect(l.length).toBeGreaterThan(40); expect(l.map((k) => k.t).join('|')).not.toMatch(/vitale|médical|timbre|code e-photo/i); expect(piecesPossibles([x('a', 'c2s', { fait: ['p0'] }), x('b', 'c2s', { etat: 'finie' })]).map((k) => `${k.x}${k.p}`)).toEqual(['ap1', 'ap2']); });
+  it('un papier utile à deux démarches est demandé une fois', () => { const l = sansDouble(piecesPossibles([x('a', 'c2s'), x('b', 'c2s')])); expect(l).toHaveLength(3); });
+  it('jeton long et jamais répété ; message sans démarche', () => { const j = new Set(Array.from({ length: 200 }, nouveauJeton)); expect(j.size).toBe(200); for (const k of j) expect(k).toMatch(/^[\w-]{43}$/); expect(messageDepot({ prenom: 'awa' } as Dossier, 'https://exemple.test/depot#x', '17/03/2027', 'Camille', '')).toContain('Bonjour Awa'); });
+  it('des papiers à vérifier remontent dans la journée', () => { const d = { id: 'd', prenom: 'Awa', nom: 'Modèle', statut: 'actif', dernier_contact: '2027-03-09', mandat_fin: null } as unknown as Dossier, p = (valide: boolean) => ({ id: 'k', dossier_id: 'd', valide, recu_le: '2027-03-10T09:00:00Z' }) as Document, m = new Date('2027-03-10T10:00:00Z'); expect(taches([d], [], [], m, [p(false)]).map((k) => k.titre)).toEqual(['Un papier reçu']); expect(taches([d], [], [], m, [p(true)])).toEqual([]); });
 });

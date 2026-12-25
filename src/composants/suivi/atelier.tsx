@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { dateChiffres, jourParis, plusJours } from '@/lib/dates';
 import { CERFA, CONTACTS, demarche, lienCerfa, lienFiche, PORTAILS } from '@/lib/social/catalogue';
 import { CHAMPS, estRemplissable, remplir } from '@/lib/social/cerfa';
-import { documents, messagePapiers, mots as motsDe, PHASES, phase, reference } from '@/lib/social/demande';
+import { documents as documentsDe, messagePapiers, mots as motsDe, PHASES, phase, reference } from '@/lib/social/demande';
 import { assembler } from '@/lib/social/imprimer';
 import { aCompleter, composerLettre, LETTRES, type Lettre } from '@/lib/social/lettres';
 import { etatDemarche } from '@/lib/social/parcours';
@@ -15,6 +15,8 @@ import { useOutil } from '../outil';
 import { estRefusee, useGestes } from './actions';
 import { Courrier, useMots } from './courrier';
 import { CarteContact, ChampsInfos, CHANGE, Confidentiel, Externe, Guide, infosDepart, interdit, LienDossier, NOMS_INFOS, Pastille, RELIRE, telecharger, TexteLibre, useInfos, vierge } from './elements';
+import { useSuivi } from './etat';
+import { ListePapiers, NouveauLien } from './papiers';
 import { Prevenir, useSignature } from './prevenir';
 
 const TON = { preparer: 'gris', prete: 'vert', envoyee: 'bleu', bloquee: 'orange' } as const, UNE = { preparer: 'À préparer', prete: 'Prête à envoyer', envoyee: 'Envoyée', bloquee: 'Bloquée' } as const satisfies Record<keyof typeof PHASES, string>;
@@ -22,8 +24,8 @@ const MOYENS = ['en ligne', 'par courrier', 'au guichet', 'par mail'], RAPPEL = 
 const jma = (j: string) => j.split('-').reverse().join('/');
 
 export function Atelier({ x, d }: { x: Demarche; d: Dossier }) {
-  const o = useOutil(), g = useGestes(), base = useMots(), [moi, tel] = useSignature(), auj = jourParis(o.maintenant), m = demarche(x.code), docs = documents(x.code), [infos, setInfos] = useInfos(d);
-  const [occupe, setOccupe] = useState(false), [cree, setCree] = useState(''), [dit, setDit] = useState(''), [textes, setTextes] = useState<Record<string, string>>({}), [lettre, setLettre] = useState<{ l: Lettre; mail?: boolean } | null>(null), [guide, setGuide] = useState(false), [papiersA, setPapiersA] = useState(false);
+  const o = useOutil(), g = useGestes(), base = useMots(), [moi, tel] = useSignature(), auj = jourParis(o.maintenant), m = demarche(x.code), docs = documentsDe(x.code), [infos, setInfos] = useInfos(d);
+  const [occupe, setOccupe] = useState(false), [cree, setCree] = useState(''), [dit, setDit] = useState(''), [textes, setTextes] = useState<Record<string, string>>({}), [lettre, setLettre] = useState<{ l: Lettre; mail?: boolean } | null>(null), [guide, setGuide] = useState(false), [papiersA, setPapiersA] = useState(false), [lien, setLien] = useState(false), documents = useSuivi().documents.filter((k) => k.demarche_id === x.id);
   const p = phase(x), ouvre = ouverte(x), refusee = estRefusee(x), { papiers, etapes } = etatDemarche(x), manque = papiers.filter((k) => !k.fait), vide = NOMS_INFOS.filter(([k]) => k !== 'complement' && !infos[k].trim()).length;
   const faire = async (f: () => Promise<boolean>) => { if (occupe) return; setOccupe(true); await f(); setOccupe(false); };
   const v = motsDe(x, d, infos, base(d), dateChiffres), texte = (l: Lettre) => textes[l.code] ?? composerLettre(l, v);
@@ -51,7 +53,7 @@ export function Atelier({ x, d }: { x: Demarche; d: Dossier }) {
       <section className="bloc"><h2><i>{++etape}</i> Informations</h2><p>À saisir une seule fois : elles vont dans tous les documents de cette personne.</p><Confidentiel />
         <ChampsInfos i={infos} changer={setInfos} /><p className="rangee"><span>{vide ? `${vide} information${vide > 1 ? 's' : ''} vide${vide > 1 ? 's' : ''}. Les cases resteront à remplir à la main.` : 'Tout est rempli.'}</span><button className="discret" onClick={() => setInfos(infosDepart(d))}>Effacer</button></p></section>
       {papiers.length > 0 && <section className="bloc"><h2><i>{++etape}</i> Papiers</h2><p>{manque.length ? 'Cochez les papiers que vous avez vus. Une ligne ne concerne pas la personne ? Cochez-la aussi.' : 'Tout est réuni.'}</p><div className="papiers">{papiers.map((k) => <button key={k.cle} aria-pressed={k.fait} disabled={occupe} onClick={() => void faire(() => g.cocher(x, k.cle))}>{k.fait && <Icone nom="ok" />}{k.texte}<span className="invisible">{k.fait ? ' : reçu' : ' : manquant'}</span></button>)}</div>
-        {manque.length > 0 && <p className="rangee"><button onClick={() => setPapiersA(true)}><Icone nom="sms" /> Demander les papiers manquants</button><button disabled={occupe} onClick={() => void faire(() => g.maj(x, { fait: [...new Set([...x.fait, ...papiers.map((k) => k.cle)])] }, 'Tous les papiers sont réunis'))}>Tout est réuni</button></p>}</section>}
+        {manque.length > 0 && <p className="rangee"><button onClick={() => setPapiersA(true)}><Icone nom="sms" /> Demander les papiers manquants</button>{ouvre && <button onClick={() => setLien(true)}><Icone nom="lien" /> Envoyer un lien de dépôt</button>}<button disabled={occupe} onClick={() => void faire(() => g.maj(x, { fait: [...new Set([...x.fait, ...papiers.map((k) => k.cle)])] }, 'Tous les papiers sont réunis'))}>Tout est réuni</button></p>}<ListePapiers d={d} docs={documents} /></section>}
       {(docs.cerfa.length > 0 || docs.lettres.length > 0) && <section className="bloc"><h2><i>{++etape}</i> Documents</h2><ul className="docs">
         {docs.cerfa.map((n) => <li key={n} className="ligne-doc"><Icone nom="document" taille={20} /><span><strong>{CERFA[n].titre}</strong><small>Cerfa n° {n}. {n in CHAMPS ? "Se complète à l'écran ou à la main." : 'Se complète à la main.'}</small></span>{estRemplissable(n) && <button className="principal" disabled={!!cree} onClick={() => void seul(n)}>{cree === n ? 'Préparation…' : 'Préremplir'}</button>}<Externe href={lienCerfa(n)} className="bouton">Vierge</Externe></li>)}
         {docs.lettres.map(ligne)}</ul>
@@ -67,6 +69,7 @@ export function Atelier({ x, d }: { x: Demarche; d: Dossier }) {
     </div></div>
     {lettre && <Courrier key={lettre.l.code} lettre={lettre.l} dossier={d} depart={texte(lettre.l)} garder={(t) => setTextes((k) => ({ ...k, [lettre.l.code]: t }))} objet={lettre.mail ? `Demande : ${x.titre}` : undefined} fermer={() => setLettre(null)} />}
     {guide && m && <Boite titre={m.titre} fermer={() => setGuide(false)} large><Guide m={m} dossier={d} /></Boite>}
+    {lien && <NouveauLien d={d} x={x} fermer={() => setLien(false)} />}
     {papiersA && <Prevenir d={d} titre={`Demander les papiers à ${infos.prenom || d.prenom}`} objet="Papiers à apporter" depart={messagePapiers(d, manque.map((k) => k.texte), moi, tel)} trace="Papiers manquants demandés" fermer={() => setPapiersA(false)} />}
   </main>;
 }

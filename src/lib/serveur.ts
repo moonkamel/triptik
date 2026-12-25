@@ -10,10 +10,11 @@ export const maitre = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, 
 export const refus = (erreur: string, status = 400) => NextResponse.json({ erreur }, { status });
 
 /** Vérifie l'origine, la session et le rôle. La base ne rend le profil qu'après double authentification. */
-export async function exiger(roles: Role[]) {
+export const exiger = async (roles: Role[]) => ((await memeOrigine()) ? session(roles) : null);
+/** La demande vient bien d'une page de cet outil. */
+export async function memeOrigine() {
   const h = await headers(), origine = h.get('origin');
-  if (!origine || new URL(origine).host !== h.get('host')) return null;
-  return session(roles);
+  return !!origine && URL.canParse(origine) && new URL(origine).host === h.get('host');
 }
 /** Sans contrôle d'origine : seulement pour un retour de Google, protégé par son propre témoin. */
 export async function session(roles: Role[]) {

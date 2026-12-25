@@ -1,6 +1,6 @@
 // « Ma journée » : ce qui demande une action, du plus urgent au moins urgent. Fonction pure, sans score sur les personnes.
 import { dateChiffres, heure, jourParis, plusJours } from '../dates';
-import { ouverte, type Demarche, type Dossier, type Evenement } from './types';
+import { ouverte, type Demarche, type Document, type Dossier, type Evenement } from './types';
 
 export interface Tache { cle: string; dossier: Dossier; ton: 'rouge' | 'orange' | 'bleu'; titre: string; detail: string; jour: string; demarche?: Demarche; evenement?: Evenement }
 export const SANS_NOUVELLES = 30, BIENTOT = 7, MANDAT = 30;
@@ -10,11 +10,13 @@ const dans = (n: number) => (n === 0 ? "aujourd'hui" : n === 1 ? 'demain' : `dan
 /** La CNIL recommande deux ans au plus après le dernier contact. */
 export function finConservation(d: Dossier): string { const [a, m, j] = d.dernier_contact.split('-'); return `${Number(a) + 2}-${m}-${m === '02' && j === '29' ? '28' : j}`; }
 
-export function taches(dossiers: Dossier[], demarches: Demarche[], evenements: Evenement[], maintenant: Date): Tache[] {
+export function taches(dossiers: Dossier[], demarches: Demarche[], evenements: Evenement[], maintenant: Date, documents: Document[] = []): Tache[] {
   const auj = jourParis(maintenant), r: Tache[] = [], par = new Map(dossiers.map((d) => [d.id, d]));
   for (const d of dossiers) {
     if (finConservation(d) <= auj) { r.push({ cle: 'fin-' + d.id, dossier: d, ton: 'rouge', titre: 'Dossier à supprimer', detail: '2 ans sans contact', jour: finConservation(d) }); continue; }
     if (d.statut === 'clos') continue;
+    const recus = documents.filter((k) => k.dossier_id === d.id && !k.valide);
+    if (recus.length) r.push({ cle: 'papiers-' + d.id, dossier: d, ton: 'orange', titre: recus.length > 1 ? `${recus.length} papiers reçus` : 'Un papier reçu', detail: 'À ouvrir et à vérifier', jour: jourParis(recus.map((k) => k.recu_le).sort()[0]) });
     const n = ecart(d.dernier_contact, auj), prevu = evenements.some((e) => e.dossier_id === d.id && e.type === 'rdv' && !e.fait && jourParis(e.quand) >= auj);
     if (n >= SANS_NOUVELLES && !prevu) r.push({ cle: 'silence-' + d.id, dossier: d, ton: 'orange', titre: 'Prendre des nouvelles', detail: `Dernier contact il y a ${n} jours`, jour: plusJours(d.dernier_contact, SANS_NOUVELLES) });
     if (d.mandat_fin && ecart(auj, d.mandat_fin) <= MANDAT) { const m = ecart(auj, d.mandat_fin); r.push({ cle: 'mandat-' + d.id, dossier: d, ton: m < 0 ? 'rouge' : 'orange', titre: m < 0 ? 'Mandat Aidants Connect terminé' : 'Mandat Aidants Connect à renouveler', detail: `Fin le ${dateChiffres(d.mandat_fin)}`, jour: d.mandat_fin }); }
