@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useState } from 'react';
 import { dateChiffres, jourParis } from '@/lib/dates';
 import { DEMARCHES, demarche, THEMES, type Modele, type Theme } from '@/lib/social/catalogue';
@@ -7,7 +8,7 @@ import { ETATS_DEMARCHE, ouverte, type Demarche, type Dossier } from '@/lib/soci
 import { Boite, Etiquette, Icone, type Ton } from '../base';
 import { useOutil } from '../outil';
 import { useGestes } from './actions';
-import { Guide, interdit, TexteLibre } from './elements';
+import { Guide, interdit, TexteLibre, versDemande } from './elements';
 import { useSuivi } from './etat';
 
 const TON: Record<Demarche['etat'], Ton> = { a_preparer: 'gris', deposee: 'bleu', bloquee: 'orange', finie: 'vert', abandonnee: 'gris' };
@@ -18,7 +19,7 @@ export function CarteDemarche({ x, dossier }: { x: Demarche; dossier: Dossier })
   return <li className={`demarche ${x.etat}`}>
     <button className="demarche-tete" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)}><strong>{x.titre}</strong><Etiquette ton={retard ? 'rouge' : TON[x.etat]}>{retard ? 'En retard' : ETATS_DEMARCHE[x.etat]}</Etiquette><span>{ouverte(x) && x.echeance ? `${x.etat === 'deposee' ? 'Réponse attendue' : 'Échéance'} le ${dateChiffres(x.echeance)}` : x.finie_le ? `Le ${dateChiffres(x.finie_le)}` : ''}</span>{etapes.length > 0 && ouverte(x) && <><span className="jalons" role="img" aria-label={`${faites} étape${faites > 1 ? 's' : ''} sur ${etapes.length}`}>{etapes.map((e) => <i key={e.cle} className={e.fait ? 'fait' : e === suivante ? 'ici' : ''} />)}</span><span className="demarche-suite">{suivante ? suivante.texte : 'Toutes les étapes sont faites'}{manque > 0 && x.etat !== 'deposee' && ` · ${manque} papier${manque > 1 ? 's' : ''} à réunir`}</span></>}</button>
     {ouvert && <div className="demarche-corps">
-      {ouverte(x) && <div className="rangee">{x.etat !== 'deposee' && <button className="principal" disabled={occupe} onClick={() => void faire(() => g.deposer(x))}>Demande déposée</button>}{x.etat !== 'bloquee' && <button disabled={occupe} onClick={() => void maj({ etat: 'bloquee' })}>Bloquée</button>}{x.etat === 'bloquee' && <button disabled={occupe} onClick={() => void faire(() => g.debloquer(x))}>Débloquée</button>}<button disabled={occupe} onClick={() => void faire(() => g.finir(x))}><Icone nom="ok" /> Terminée</button><button className="discret" disabled={occupe} onClick={() => void maj({ etat: 'abandonnee', finie_le: auj })}>Abandonner</button></div>}
+      {ouverte(x) && <div className="rangee"><Link className="bouton principal" href={versDemande(x.id)}>{x.etat === 'deposee' ? 'Suivre la demande' : 'Préparer la demande'}</Link>{x.etat !== 'deposee' && <button disabled={occupe} onClick={() => void faire(() => g.deposer(x))}>Demande déposée</button>}{x.etat !== 'bloquee' && <button disabled={occupe} onClick={() => void maj({ etat: 'bloquee' })}>Bloquée</button>}{x.etat === 'bloquee' && <button disabled={occupe} onClick={() => void faire(() => g.debloquer(x))}>Débloquée</button>}<button disabled={occupe} onClick={() => void faire(() => g.finir(x))}><Icone nom="ok" /> Terminée</button><button className="discret" disabled={occupe} onClick={() => void maj({ etat: 'abandonnee', finie_le: auj })}>Abandonner</button></div>}
       {!ouverte(x) && <button disabled={occupe} onClick={() => void maj({ etat: x.deposee_le ? 'deposee' : 'a_preparer', finie_le: null })}>Rouvrir</button>}
       {m && <><h4>Étapes</h4><ol className="parcours">{etapes.map((e) => <li key={e.cle}><button aria-pressed={e.fait} className={e === suivante ? 'ici' : ''} disabled={occupe} onClick={() => void faire(() => g.cocher(x, e.cle))}><i>{e.fait && <Icone nom="ok" />}</i>{e.texte}</button></li>)}</ol>
         <h4>Papiers</h4><div className="papiers">{papiers.map((p) => <button key={p.cle} aria-pressed={p.fait} disabled={occupe} onClick={() => void faire(() => g.cocher(x, p.cle))}>{p.fait && <Icone nom="ok" />}{p.texte}<span className="invisible">{p.fait ? ' : reçu' : ' : manquant'}</span></button>)}</div></>}

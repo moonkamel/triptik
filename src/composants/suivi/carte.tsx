@@ -11,7 +11,7 @@ import { ouvrirBarre } from '../barre';
 import { Icone } from '../base';
 import { useOutil } from '../outil';
 import { useGestes } from './actions';
-import { nomDe, Pastille, versDossier } from './elements';
+import { nomDe, Pastille, versDemande, versDossier } from './elements';
 import { glisser, useSuivi, type Pile } from './etat';
 import { Prevenir, Reporter, useSignature } from './prevenir';
 import { Preparation } from './preparation';
@@ -43,13 +43,13 @@ export function CarteFocus({ t }: { t: Tache[] }) {
       : <><B jaune nom="Préparer" faire={() => setBoite({ quoi: 'preparer', d, e })} /><B nom="A eu lieu" faire={() => void geste((r) => s.modifier('suivi_evenements', e, { fait: true }, 'Rendez-vous confirmé', { fait: false }, r))} /></>)
     : x ? (x.etat === 'deposee' ? <><B jaune nom="J'ai relancé" faire={() => void geste((r) => g.relancer(x, r))} /><B nom="Démarche terminée" faire={() => void geste((r) => g.finir(x, r))} /></>
       : x.etat === 'bloquee' ? <B jaune nom="C'est débloqué" faire={() => void geste((r) => g.debloquer(x, r))} />
-      : <><B jaune nom="Demande déposée" faire={() => void geste((r) => g.deposer(x, r))} /><B nom="Préparer" faire={() => setBoite({ quoi: 'preparer', d, e })} /></>)
+      : <><B jaune nom="Demande déposée" faire={() => void geste((r) => g.deposer(x, r))} /></>)
     : k.cle.startsWith('silence') ? <><B jaune nom="Écrire" faire={() => setBoite({ quoi: 'ecrire', d, e })} /><B nom="Noter un appel" faire={() => ouvrirBarre(`appel ${nomDe(d)}, `)} /></> : null;
   return <><div className="pile" data-reste={Math.min(3, p.liste.length)}><section key={k.cle} className="carte-focus" aria-label="Carte du moment">
       <p className={`carte-ton ${k.ton}`}><Icone nom={TON[k.ton][0]} taille={20} /> {TON[k.ton][1]}</p>
       <h2 ref={titre} tabIndex={-1}>{k.titre}</h2><p>{k.detail}</p>
       <Link className="carte-qui" href={versDossier(d.id)}><Pastille d={d} /><span><strong>{nomDe(d)}</strong><span>{s.groupes.find((y) => y.id === d.groupe_id)?.nom}</span></span></Link>
-      <div className="rangee carte-gestes">{gestes}{!gestes && <Link className="bouton jaune" href={versDossier(d.id)}>Ouvrir le dossier</Link>}{d.telephone && <a className="bouton" href={`tel:${d.telephone}`} aria-label={`Appeler ${nomDe(d)}`}><Icone nom="appel" /> {afficherTelephone(d.telephone)}</a>}{p.liste.length > 1 && <B nom="Plus tard" faire={() => p.tard(k)} />}</div>
+      <div className="rangee carte-gestes">{gestes}{x && <Link className="bouton" href={versDemande(x.id)}>Ouvrir la demande</Link>}{!gestes && <Link className="bouton jaune" href={versDossier(d.id)}>Ouvrir le dossier</Link>}{d.telephone && <a className="bouton" href={`tel:${d.telephone}`} aria-label={`Appeler ${nomDe(d)}`}><Icone nom="appel" /> {afficherTelephone(d.telephone)}</a>}{p.liste.length > 1 && <B nom="Plus tard" faire={() => p.tard(k)} />}</div>
     </section>{jauge}
   </div>{boites}</>;
 }

@@ -46,7 +46,7 @@ export default function Cadre({ children }: { children: ReactNode }) {
 
 /** Adresse, nom, nom court pour le téléphone, icône, nombre à faire. */
 type Lien = [string, string, string, string, number?];
-const SUIVI: Lien[] = [['/suivi', 'Ma journée', 'Journée', 'journee'], ['/suivi/semaine', 'Ma semaine', 'Semaine', 'calendrier'], ['/suivi/personnes', 'Personnes', 'Personnes', 'groupe'], ['/suivi/demarches', 'Démarches', 'Démarches', 'dossiers'], ['/suivi/documents', 'Documents', 'Documents', 'document'], ['/suivi/annuaire', 'Portails et contacts', 'Contacts', 'annuaire']];
+const SUIVI: Lien[] = [['/suivi', 'Ma journée', 'Journée', 'journee'], ['/suivi/demandes', 'Demandes', 'Demandes', 'envoi'], ['/suivi/semaine', 'Ma semaine', 'Semaine', 'calendrier'], ['/suivi/personnes', 'Personnes', 'Personnes', 'groupe'], ['/suivi/demarches', 'Guides', 'Guides', 'dossiers'], ['/suivi/documents', 'Documents', 'Documents', 'document'], ['/suivi/annuaire', 'Portails et contacts', 'Contacts', 'annuaire']];
 function Coque({ alerte, children }: { alerte: ReactNode; children: ReactNode }) {
   const o = useOutil(), ici = usePathname(), route = useRouter(), [plus, setPlus] = useState(false);
   const agenda = useAgenda();
@@ -67,7 +67,7 @@ function Coque({ alerte, children }: { alerte: ReactNode; children: ReactNode })
       <a className="evitement" href="#contenu">Aller au contenu</a>
       <header className={plus ? 'entete deplie' : 'entete'} onKeyDown={(e) => { if (e.key === 'Escape') setPlus(false); }}><span className="marque">Triptik<i aria-hidden="true" /></span>
         {justine && <nav className="espaces" aria-label="Espaces"><Link href="/" aria-current={suivi ? undefined : 'true'}>Recrutement</Link><Link href="/suivi" aria-current={suivi ? 'true' : undefined}>Suivi social</Link></nav>}
-        <nav className="menu" aria-label="Menu principal">{liens.map(([h, n, court, ic, nb]) => <Link key={h} href={h} aria-current={ici === h || (h === '/suivi/personnes' && ici === '/suivi/dossier') ? 'page' : undefined}><Icone nom={ic} taille={20} /><span className="long">{n}</span><span className="court">{court}</span>{nb ? <b aria-label={`${nb} à faire`}>{nb}</b> : null}</Link>)}
+        <nav className="menu" aria-label="Menu principal">{liens.map(([h, n, court, ic, nb]) => <Link key={h} href={h} aria-current={ici === h || (h === '/suivi/personnes' && ici === '/suivi/dossier') || (h === '/suivi/demandes' && ici === '/suivi/demande') ? 'page' : undefined}><Icone nom={ic} taille={20} /><span className="long">{n}</span><span className="court">{court}</span>{nb ? <b aria-label={`${nb} à faire`}>{nb}</b> : null}</Link>)}
           <button className="plus" aria-expanded={plus} onClick={() => setPlus(!plus)}><Icone nom={plus ? 'non' : 'plus'} taille={20} />{plus ? 'Fermer' : 'Plus'}</button></nav>
         <span className="moi">{o.moi.prenom}<BoutonAgenda a={agenda} /><button className="discret" onClick={() => void deconnecter()}><Icone nom="sortie" /> Se déconnecter</button></span></header>
       <div className="page">

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { CERFA, CONTACTS, DEMARCHES, demarche, empreinteConnue, PORTAILS } from '@/lib/social/catalogue';
-import { CHAMPS, remplir } from '@/lib/social/cerfa';
+import { ECRITS, estRemplissable, INFOS_VIDES, remplir } from '@/lib/social/cerfa';
+import { demandes, documents, messagePapiers, mots, noterEnvoi, phase, reference } from '@/lib/social/demande';
+import { assembler, lignes } from '@/lib/social/imprimer';
 import { aVenir, finConservation, taches } from '@/lib/social/journee';
 import { aCompleter, composerLettre, LETTRES } from '@/lib/social/lettres';
 import type { Demarche, Dossier, Evenement } from '@/lib/social/types';
@@ -40,7 +42,7 @@ describe('catalogue', () => {
   });
   it('liens en https, sur des domaines attendus', () => { for (const p of Object.values(PORTAILS)) expect(new URL(p.url).protocol).toBe('https:'); });
   it('handicap et AME : guides seulement', () => expect(DEMARCHES.filter((d) => d.guideSeul).map((d) => d.code).sort()).toEqual(['ame', 'mdph']));
-  it('chaque CERFA a une empreinte relue ; les remplissables ont leurs champs', () => { for (const [n, c] of Object.entries(CERFA)) { expect(empreinteConnue(n), n).toMatch(/^[0-9a-f]{16}$/); expect(!!c.remplissable, n).toBe(n in CHAMPS); } });
+  it('chaque CERFA a une empreinte relue ; les remplissables ont leurs champs', () => { for (const [n, c] of Object.entries(CERFA)) { expect(empreinteConnue(n), n).toMatch(/^[0-9a-f]{16}$/); expect(!!c.remplissable, n).toBe(estRemplissable(n)); } });
   it('délais lus sur les fiches', () => { expect(demarche('daho')!.reponse!.jours).toBe(42); expect(demarche('dalo')!.reponse!.jours).toBe(91); expect(demarche('c2s')!.reponse!.jours).toBe(60); });
 });
 describe('vigilance', () => {
@@ -52,7 +54,7 @@ describe('courriers', () => {
   it('tout est remplacé, le reste est entre crochets', () => { for (const l of LETTRES) { const r = composerLettre(l, { prenom: 'Awa', nom: 'FICTIVE', signataire: 'Justine', date: '10 mars 2027', groupe: 'Session 4', tel_equipe: '' }); expect(r, l.code).not.toMatch(/[{}]|undefined/); } expect(aCompleter('le [date] [x]')).toBe(2); });
 });
 describe('préremplissage', () => {
-  const infos = { nom: 'NGUYỄN-ŁUKASZ', prenom: 'Zoé', telephone: '+33639980001', email: 'zoe@exemple.test', naissance: '1990-02-01', numero: '12', voie: 'rue Fictive', complement: '', codePostal: '59100', commune: 'Roubaix' };
+  const infos = { ...INFOS_VIDES, civilite: 'F' as const, lieuNaissance: 'Ville Inventée', paysNaissance: 'Pays Fictif', nationalite: 'Fictive', nom: 'NGUYỄN-ŁUKASZ', prenom: 'Zoé', telephone: '+33639980001', email: 'zoe@exemple.test', naissance: '1990-02-01', numero: '12', voie: 'rue Fictive', complement: '', codePostal: '59100', commune: 'Roubaix' };
   it('remplit, garde le formulaire modifiable, signale les champs disparus', async () => {
     const d = await PDFDocument.create(), p = d.addPage(), f = d.getForm(); await d.embedFont(StandardFonts.Helvetica);
     for (const n of ['2. Nom de naissance', '2. Date de naissance', '2. telephone portable']) f.createTextField(n).addToPage(p);
@@ -60,5 +62,34 @@ describe('préremplissage', () => {
     const r = await remplir(await d.save(), '14069', infos), g = (await PDFDocument.load(r.pdf)).getForm();
     expect(g.getTextField('2. Nom de naissance').getText()).toBe('NGUYEN-LUKASZ'); expect(g.getTextField('2. Date de naissance').getText()).toBe('01021990'); expect(g.getTextField('2. telephone portable').getText()).toBe('0639980001');
     expect(r.remplis).toBe(3); expect(r.manques).toContain('2. Prenom(s)');
+  });
+  it('formulaires sans cases électroniques : tout est écrit, sauf si le formulaire a changé', async () => {
+    for (const [n, l] of Object.entries(ECRITS)) {
+      const d = await PDFDocument.create(); for (let i = 0; i < 6; i++) d.addPage([595, 842]); const vide = await d.save();
+      const r = await remplir(vide, n, infos); expect(r.manques, n).toEqual([]); expect(r.remplis, n).toBeGreaterThan(l.length - 4);
+      const c = await remplir(vide, n, infos, false); expect(c.remplis, n).toBe(0); expect(c.manques, n).toEqual(['version']);
+      expect((await remplir(vide, n, INFOS_VIDES)).remplis, n).toBe(0);
+    }
+  });
+  it('dossier à imprimer : lettre puis formulaires, sans case modifiable', async () => {
+    const d = await PDFDocument.create(), p = d.addPage(), f = d.getForm(); f.createTextField('2. Nom de naissance').addToPage(p);
+    const r = await remplir(await d.save(), '14069', infos), t = await PDFDocument.load(await assembler('Bonjour\n\n' + 'mot '.repeat(3000), [r.pdf])); expect(t.getPageCount()).toBeGreaterThan(3); expect(t.getForm().getFields()).toHaveLength(0);
+    expect(lignes('aa bb cc\n\ndd', 5, (x) => x.length)).toEqual(['aa bb', 'cc', '', 'dd']);
+  });
+});
+describe('demandes', () => {
+  const d = { id: 'd', groupe_id: 'g', prenom: 'awa', nom: 'modèle', telephone: '+33639980001', email: '', statut: 'actif' } as Dossier, x = (c: Partial<Demarche>): Demarche => ({ id: 'x', dossier_id: 'd', code: 'c2s', titre: 'Complémentaire santé solidaire', etat: 'a_preparer', fait: [], echeance: null, deposee_le: null, finie_le: null, note: '', version: 1, cree_le: '2027-01-01', ...c });
+  it('une demande est prête quand tous ses papiers sont cochés', () => { expect(phase(x({}))).toBe('preparer'); expect(phase(x({ fait: ['p0', 'p1'] }))).toBe('preparer'); expect(phase(x({ fait: ['p0', 'p1', 'p2'] }))).toBe('prete'); expect(phase(x({ etat: 'deposee' }))).toBe('envoyee'); expect(phase(x({ etat: 'bloquee', fait: ['p0', 'p1', 'p2'] }))).toBe('bloquee'); });
+  it('la plus pressée d’abord, sans les dossiers clos ni les demandes finies', () => {
+    const l = demandes([d, { ...d, id: 'clos', statut: 'clos' }], [x({ id: 'a' }), x({ id: 'b', echeance: '2027-03-01' }), x({ id: 'c', echeance: '2027-02-01' }), x({ id: 'f', etat: 'finie' }), x({ id: 'k', dossier_id: 'clos' })], new Date('2027-02-11T10:00:00Z'));
+    expect(l.map((k) => [k.x.id, k.retard])).toEqual([['c', 10], ['b', 0], ['a', 0]]);
+  });
+  it('chaque démarche a ses documents, et aucune lettre inconnue', () => { for (const m of DEMARCHES) { const k = documents(m.code); expect(k.lettres.every(Boolean), m.code).toBe(true); expect(k.recours, m.code).not.toBeUndefined(); if (k.contact) expect(CONTACTS[k.contact], m.code).toBeDefined(); } expect(documents('c2s')).toMatchObject({ cerfa: ['12504'], contact: 'cpam' }); });
+  it('l’envoi garde la référence, une seule fois', () => { const n = noterEnvoi('Attend un avis', '10/03/2027', 'par courrier', 'AB-12'); expect(n).toBe('Attend un avis\nEnvoyée le 10/03/2027, par courrier.\nRéférence : AB-12'); expect(reference(n)).toBe('AB-12'); const k = noterEnvoi(n, '12/04/2027', 'en ligne', 'CD-34'); expect(reference(k)).toBe('CD-34'); expect(k.match(/Référence/g)).toHaveLength(1); });
+  it('la lettre est complète quand tout est saisi, et le message ne nomme pas la démarche', () => {
+    const v = mots(x({ fait: ['p0'] }), d, { ...INFOS_VIDES, numero: '12', voie: 'rue Fictive', codePostal: '59100', commune: 'Roubaix' }, { signataire: 'Camille', date: '10/03/2027', tel_equipe: '' }, (j) => j), t = composerLettre(LETTRES.find((l) => l.code === 'envoi')!, v);
+    expect(aCompleter(t)).toBe(0); expect(t).toContain('12 rue Fictive\n59100 Roubaix'); expect(t).toContain('6 rue Rémy-Cogghe'); expect(t).toContain('- Avis d'); expect(t).not.toContain('12 derniers mois');
+    expect(composerLettre(LETTRES.find((l) => l.code === 'mail-envoi')!, v)).not.toContain('rue Fictive');
+    expect(messagePapiers(d, ['RIB'], 'Camille', '')).not.toMatch(/santé|undefined/);
   });
 });

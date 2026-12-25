@@ -13,10 +13,10 @@ import { interdit, nomDe, TexteLibre } from './elements';
 import { useSuivi } from './etat';
 
 export const useSignature = () => { const o = useOutil(); return [o.moi.prenom, o.session.telephone_equipe ? afficherTelephone(o.session.telephone_equipe) : ''] as const; };
-export function Prevenir({ d, titre, depart, trace, fermer, annuler, envoye }: { d: Dossier; titre: string; depart: string; trace: string; fermer: () => void; annuler?: { nom: string; faire: () => void }; envoye?: () => void }) {
+export function Prevenir({ d, titre, depart, trace, fermer, annuler, envoye, objet = 'Votre rendez-vous' }: { objet?: string; d: Dossier; titre: string; depart: string; trace: string; fermer: () => void; annuler?: { nom: string; faire: () => void }; envoye?: () => void }) {
   const o = useOutil(), s = useSuivi(), mobile = estMobile(d.telephone), [canal, setCanal] = useState<'sms' | 'mail'>(mobile || !d.email ? 'sms' : 'mail'), [texte, setTexte] = useState(depart), [qr, setQr] = useState(''), [ouvert, setOuvert] = useState(false), [occupe, setOccupe] = useState(false), cle = useRef(crypto.randomUUID());
   const heures = canal === 'sms' ? blocageSms(o.maintenant) : null, impossible = canal === 'sms' ? !mobile : !d.email, bloque = !!heures || impossible || !texte.trim() || interdit(texte);
-  const lien = canal === 'sms' ? lienSms(d.telephone, texte) : lienMail(d.email, 'Votre rendez-vous', texte);
+  const lien = canal === 'sms' ? lienSms(d.telephone, texte) : lienMail(d.email, objet, texte);
   // Le QR code est fabriqué dans le navigateur : rien n'est transmis à un autre service.
   useEffect(() => { let ok = true; if (bloque || canal !== 'sms') { setQr(''); return; } QRCode.toDataURL(lien, { margin: 1, width: 296, errorCorrectionLevel: 'L' }).then((q) => ok && setQr(q)).catch(() => ok && setQr('')); return () => { ok = false; }; }, [lien, bloque, canal]);
   const noter = async () => { if (occupe) return; setOccupe(true); const ok = await s.creer('suivi_evenements', [{ id: cle.current, dossier_id: d.id, type: 'message', quand: o.maintenant.toISOString(), texte: trace, fait: true }], 'Message noté dans le dossier', true); setOccupe(false); if (ok) { fermer(); envoye?.(); } };

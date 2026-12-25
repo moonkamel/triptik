@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { flushSync } from 'react-dom';
 import { sb } from '@/lib/supabase';
+import type { Infos } from '@/lib/social/cerfa';
 import type { Demarche, Dossier, Evenement, Groupe } from '@/lib/social/types';
 import { useOutil } from '../outil';
 
@@ -12,6 +13,8 @@ export interface Pile { jour: string; tard: string[]; faits: number }
 type Ligne = { id: string; [colonne: string]: unknown };
 interface Suivi extends Donnees {
   pret: boolean; panne: boolean; charger: () => Promise<void>; pile: Pile; setPile: Dispatch<SetStateAction<Pile>>;
+  /** Date de naissance, adresse… saisies pour les formulaires. En mémoire seulement : rien n'est envoyé ni enregistré, tout disparaît à la fermeture de la page. */
+  infos: Record<string, Infos>; setInfos: Dispatch<SetStateAction<Record<string, Infos>>>;
   /** « annuler » : ce que fait le bouton Annuler du message de confirmation. */
   creer: (t: Table, lignes: Ligne[], dit?: string, annulable?: boolean) => Promise<boolean>;
   /** « avant » : les valeurs à remettre si l'on annule. Refusé si quelqu'un d'autre a modifié la ligne entre-temps. */
@@ -35,7 +38,7 @@ async function tout<T>(t: Table): Promise<T[]> {
   for (let i = 0; ; i += 1000) { const { data, error } = await sb.from(t).select('*').order('id').range(i, i + 999); if (error) throw error; r.push(...(data as T[])); if (data.length < 1000) return r; }
 }
 export function FournisseurSuivi({ children }: { children: ReactNode }) {
-  const o = useOutil(), [d, setD] = useState<Donnees | null>(null), [panne, setPanne] = useState(false), [pile, setPile] = useState<Pile>({ jour: '', tard: [], faits: 0 }), { dire } = o;
+  const o = useOutil(), [d, setD] = useState<Donnees | null>(null), [panne, setPanne] = useState(false), [pile, setPile] = useState<Pile>({ jour: '', tard: [], faits: 0 }), [infos, setInfos] = useState<Record<string, Infos>>({}), { dire } = o;
   const charger = useCallback(async () => {
     try {
       const [groupes, dossiers, demarches, evenements] = await Promise.all([tout<Groupe>('suivi_groupes'), tout<Dossier>('suivi_dossiers'), tout<Demarche>('suivi_demarches'), tout<Evenement>('suivi_evenements')]);
@@ -58,7 +61,7 @@ export function FournisseurSuivi({ children }: { children: ReactNode }) {
     const creer: Suivi['creer'] = async (t, l, dit = 'Enregistré', annulable) => fin((await sb.from(t).insert(l)).error, dit, annulable && l.length === 1 ? () => void supprimer(t, l[0].id, 'Action annulée') : undefined);
     return { creer, modifier, supprimer };
   }, [charger, dire]);
-  return <Ctx.Provider value={{ ...(d ?? VIDE), pret: !!d, panne, charger, pile, setPile, ...actions }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ ...(d ?? VIDE), pret: !!d, panne, charger, pile, setPile, infos, setInfos, ...actions }}>{children}</Ctx.Provider>;
 }
 /** Les pages du suivi attendent les dossiers. Le reste de l'outil, lui, n'attend pas. */
 export function AttendreSuivi({ children }: { children: ReactNode }) {
